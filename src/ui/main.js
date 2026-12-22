@@ -9,6 +9,7 @@ import { HANDS, HAND_KEYS } from '../data/hands.js';
 import { BOSS } from '../data/bosses.js';
 import { consumableDef } from '../data/consumables.js';
 import { debugPanel } from './debug.js';
+import { artImg, setBackgrounds } from './art.js';
 
 /* global DEBUG */
 const SAVE_KEY = 'last-credit-save';
@@ -311,7 +312,9 @@ function sidebar() {
   return h('aside', { id: 'side' },
     h('div', { class: `panel round${boss ? ' boss' : ''}` },
       h('div', { class: 'round-name' }, boss ? boss.name : state.phase === 'shop' || state.phase === 'pack' ? 'Shop' : names[state.roundIndex]),
-      h('div', { class: 'small' }, boss ? boss.text : `Boss: ${nextBoss.name}. ${nextBoss.text}`),
+      h('div', { class: 'boss-line' },
+        h('div', { class: 'boss-art', html: artImg(`bosses/${(boss || nextBoss).id}`) }),
+        h('div', { class: 'small' }, boss ? boss.text : `Boss: ${nextBoss.name}. ${nextBoss.text}`)),
       r && state.phase === 'play' ? h('div', { class: 'target' }, 'Target ', h('b', {}, format(r.target))) : null),
     h('div', { class: 'panel scorebox' },
       h('div', { class: 'small' }, 'Round score'),
@@ -371,6 +374,7 @@ function selectScreen() {
       const reward = rewardFor({ ...state, roundIndex: i });
       return h('div', { class: `round-card${current ? ' current' : ''}${boss ? ' boss' : ''}` },
         h('h3', {}, boss ? boss.name : name),
+        boss ? h('div', { class: 'boss-art big', html: artImg(`bosses/${boss.id}`) }) : null,
         h('div', { class: 'small' }, boss ? boss.text : 'No special rule'),
         h('div', { class: 'target' }, 'Target ', h('b', {}, format(targetFor(state, i)))),
         h('div', { class: 'small' }, `Reward ${reward} T`),
@@ -426,7 +430,7 @@ function packScreen() {
         if (send({ type: 'pickPack', index: i, cards: selected })) { selected = []; audio.sfx('cable'); render(); }
       }, { class: 'primary' }));
   };
-  return h('div', { class: 'center' },
+  return h('div', { class: 'center pack-screen' },
     h('h2', {}, `${names[pack.type]} pack: choose ${pack.picks}`),
     h('div', { class: 'offers' }, pack.options.map(option)),
     pack.hand.length ? h('div', { class: 'pack-hand' }, h('div', { class: 'small' }, 'Select target cards from this hand, then press Use'),
@@ -435,7 +439,7 @@ function packScreen() {
         el.addEventListener('click', () => toggle(id));
         return el;
       }))) : null,
-    button('Skip', () => { selected = []; doAction({ type: 'skipPack' }, 'card'); }));
+    button('Skip', () => { selected = []; doAction({ type: 'skipPack' }, 'card'); }, { class: 'skip' }));
 }
 
 function endScreen(won) {
@@ -550,6 +554,8 @@ function render() {
   }
   if (menu) parts.push(overlay());
   screen.replaceChildren(...parts);
+  stage.dataset.bg = !state ? 'title' : ['shop', 'pack'].includes(state.phase) ? 'shop' : 'play';
+  document.body.dataset.bg = stage.dataset.bg;
   const boss = state?.phase === 'play' && state.round.boss;
   audio.setMusic(boss ? 'boss' : state && ['shop', 'pack'].includes(state.phase) ? 'shop' : 'play');
 }
@@ -593,6 +599,7 @@ function start() {
   window.addEventListener('keydown', onKey);
   window.addEventListener('pointerdown', () => audio.unlock());
   window.addEventListener('keydown', () => audio.unlock());
+  setBackgrounds();
   saveSettings();
   fit();
   render();

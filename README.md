@@ -15,3 +15,7 @@ npm run build     # dist/last-credit.html, plus dist/dev.html with a debug panel
 npm run bot       # smoke bot over many seeds
 npm run browser   # plays the built file in the installed Chrome
 ```
+
+## Art
+
+`node tools/art/generate.js` creates any image missing from `assets/raw` with Codex (ChatGPT login, no API key), from the prompts in `tools/art/manifest.js`. `node tools/cut.js` cuts them into `assets/cards`, and the build inlines them.

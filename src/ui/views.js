@@ -1,6 +1,6 @@
 // Cards, jokers, consumables and their tooltips.
 import { h, format } from './dom.js';
-import { jokerArt, suitSvg } from './art.js';
+import { jokerArt, suitSvg, artImg } from './art.js';
 import { JOKER } from '../data/jokers.js';
 import { FAMILIES } from '../data/families.js';
 import { consumableDef } from '../data/consumables.js';
@@ -89,7 +89,9 @@ export function jokerEl(state, joker, options) {
 
 export function itemEl(item) {
   const def = consumableDef(item);
-  const el = h('div', { class: `item ${item.kind}`, 'data-uid': item.uid },
+  const picture = item.kind === 'cheat' ? artImg(`items/${item.id}`) : '';
+  const el = h('div', { class: `item ${item.kind}${picture ? ' art' : ''}`, 'data-uid': item.uid, html: picture });
+  el.append(
     h('div', { class: 'item-kind' }, item.kind === 'manual' ? 'Manual' : 'Cheat Code'),
     h('div', { class: 'item-name' }, def.name.replace(' Manual', '')));
   return tip(el, () => [h('div', { class: 'tip-title' }, def.name), h('div', {}, def.text)]);
@@ -100,7 +102,9 @@ export function packEl(pack) {
   const sizes = { normal: '', jumbo: 'Jumbo ', mega: 'Mega ' };
   const label = { normal: 'Pack', jumbo: 'Jumbo pack', mega: 'Mega pack' };
   const count = (pack.type === 'joker' ? 2 : 3) + (pack.size === 'normal' ? 0 : 2);
-  const el = h('div', { class: `pack p-${pack.type}` }, h('div', { class: 'item-kind' }, label[pack.size]), h('div', { class: 'item-name' }, names[pack.type]));
+  const picture = artImg(`packs/${pack.type}`);
+  const el = h('div', { class: `pack p-${pack.type}${picture ? ' art' : ''}`, html: picture });
+  el.append(h('div', { class: 'item-kind' }, label[pack.size]), h('div', { class: 'item-name' }, names[pack.type]));
   return tip(el, () => [h('div', { class: 'tip-title' }, `${sizes[pack.size]}${names[pack.type]} pack`), h('div', {}, `Choose ${pack.size === 'mega' ? 2 : 1} of ${count}`)]);
 }
 

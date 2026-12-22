@@ -10,10 +10,19 @@ const SUIT_PATH = {
 };
 export const suitSvg = (suit, cls = '') => `<svg class="suit ${cls}" viewBox="0 0 100 100" aria-hidden="true"><path d="${SUIT_PATH[suit]}" fill="currentColor"/></svg>`;
 
+/* global ART */
+export const artImg = (key, cls = '') => (ART[key] ? `<img class="${cls}" src="${ART[key]}" alt="" draggable="false">` : '');
+// Backgrounds become CSS variables once, so redraws don't repeat the data.
+export function setBackgrounds() {
+  for (const name of ['title', 'play', 'shop']) {
+    if (ART[`backgrounds/${name}`]) document.documentElement.style.setProperty(`--bg-${name}`, `url(${ART[`backgrounds/${name}`]})`);
+  }
+}
+
 // A small original creature per joker, varied by its id.
 export function jokerArt(def) {
-  /* global ART */
-  if (ART[def.id]) return `<img src="${ART[def.id]}" alt="" draggable="false">`;
+  const final = artImg(`jokers/${def.id}`);
+  if (final) return final;
   const h = hashSeed(def.id);
   const pickBit = (shift, n) => (h >>> shift) % n;
   const color = FAMILIES[def.fam].color;

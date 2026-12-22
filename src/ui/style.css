@@ -121,7 +121,7 @@ main { position: absolute; left: 260px; right: 0; top: 0; bottom: 0; }
 .offer .item { height: 156px; width: 108px; }
 .offer .item, .offer .joker { cursor: default; }
 .offer.sold { justify-content: center; color: var(--dim); }
-.option-text { width: 170px; text-align: center; font-size: 16px; color: var(--dim); }
+.option-text { width: 196px; text-align: center; font-size: 16px; color: var(--dim); }
 .shop-buttons { display: flex; gap: 24px; justify-content: center; margin-top: auto; }
 .shop-buttons button { min-width: 210px; font-size: 20px; }
 .pack-hand { text-align: center; }
@@ -159,8 +159,29 @@ th { color: var(--amber); }
 .destroyed { transition: opacity .25s, scale .25s; opacity: 0; scale: .4; }
 .crt-layer { position: absolute; inset: 0; pointer-events: none; z-index: 60; display: none; }
 .crt .crt-layer { display: block; border-radius: 22px;
-  background: repeating-linear-gradient(0deg, #0000 0 2px, #0000002e 2px 3px);
-  box-shadow: 0 0 90px 24px #000b inset; }
+  background: repeating-linear-gradient(0deg, #0000 0 2px, #0000002e 2px 3px); }
 .calm .pop, .calm .cable.pulse, .calm .scorebox.onfire { animation: none; }
 .calm .float { animation: none; }
 .calm .card { transition: none; }
+
+/* Painted art */
+body[data-bg="title"] { background: linear-gradient(#0d0b2455, #0d0b2455), #05040f var(--bg-title, none) center / cover; }
+body[data-bg="play"] { background: linear-gradient(#0d0b2488, #0d0b2488), #05040f var(--bg-play, none) center / cover; }
+body[data-bg="shop"] { background: linear-gradient(#0d0b2488, #0d0b2488), #05040f var(--bg-shop, none) center / cover; }
+/* The painting fills the window; body dims it for readability. */
+#stage[data-bg] { background: none; }
+body.crt::after { content: ""; position: fixed; inset: 0; pointer-events: none; box-shadow: 0 0 90px 24px #000b inset; border-radius: 22px; }
+.item.art, .pack.art { position: relative; overflow: hidden; justify-content: flex-end; padding: 0; }
+.item.art img, .pack.art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.item.art .item-kind, .pack.art .item-kind, .item.art .item-name, .pack.art .item-name { position: relative; width: 100%; background: #07061ae6; line-height: 1.1; }
+.item.art .item-kind { display: none; }
+.item.art .item-name, .pack.art .item-name { padding: 2px 2px 4px; }
+.boss-line { display: flex; gap: 8px; align-items: center; }
+.boss-art img { display: block; width: 72px; height: 65px; border-radius: 8px; border: 2px solid var(--red); object-fit: cover; }
+.boss-art.big img { width: 150px; height: 135px; }
+.boss-art:empty { display: none; }
+.round-card.boss { min-height: 250px; gap: 6px; padding: 12px 20px; }
+.pack-screen { gap: 6px; }
+.pack-screen .offers { gap: 20px; }
+.pack-screen .offer { min-height: 0; }
+.pack-screen .skip { position: absolute; right: 24px; top: 0; }

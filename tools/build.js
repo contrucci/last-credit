@@ -3,17 +3,28 @@ import { build } from 'esbuild';
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { JOKERS } from '../src/data/jokers.js';
+import { BOSSES } from '../src/data/bosses.js';
+import { CHEATS } from '../src/data/consumables.js';
 
 const root = new URL('../', import.meta.url);
 const path = (p) => fileURLToPath(new URL(p, root));
 
-// Final card art, inlined so the game stays one offline file. Jokers without art use the drawn stand-in.
+// Final art, inlined so the game stays one offline file. Keys are paths under assets/cards.
+const wanted = [
+  ...JOKERS.map((j) => `jokers/${j.id}`),
+  ...BOSSES.map((x) => `bosses/${x.id}`),
+  ...Object.keys(CHEATS).map((id) => `items/${id}`),
+  ...['card', 'code', 'manual', 'joker'].map((t) => `packs/${t}`),
+  ...['title', 'play', 'shop'].map((n) => `backgrounds/${n}`),
+];
 const art = {};
-for (const { id } of JOKERS) {
-  const file = path(`assets/cards/jokers/${id}.webp`);
-  if (existsSync(file)) art[id] = `data:image/webp;base64,${readFileSync(file).toString('base64')}`;
+const missing = [];
+for (const key of wanted) {
+  const file = path(`assets/cards/${key}.webp`);
+  if (existsSync(file)) art[key] = `data:image/webp;base64,${readFileSync(file).toString('base64')}`;
+  else missing.push(key);
 }
-console.log(`art: ${Object.keys(art).length} of ${JOKERS.length} jokers`);
+console.log(`art: ${wanted.length - missing.length} of ${wanted.length} images${missing.length ? `, missing ${missing.slice(0, 8).join(' ')}...` : ''}`);
 
 async function make(file, debug) {
   const js = await build({
