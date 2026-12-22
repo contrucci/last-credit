@@ -281,9 +281,9 @@ export function canUse(s, item, ids = []) {
   // The used consumable frees its own slot first.
   const i = s.consumables.findIndex((c) => c.uid === item.uid);
   const [taken] = i >= 0 ? s.consumables.splice(i, 1) : [null];
-  const ok = !def.can || def.can(g);
+  const reason = !def.can || def.can(g) ? null : def.why?.(g) || 'It would do nothing right now';
   if (taken) s.consumables.splice(i, 0, taken);
-  return ok ? null : 'It would do nothing right now';
+  return reason;
 }
 
 function useConsumable(g, uid, ids) {
@@ -350,7 +350,7 @@ function pickFromPack(g, index, ids) {
     const def = consumableDef(option);
     const cards = targetsFor(g, option, ids);
     if (typeof cards === 'string') return cards;
-    if (def.can && !def.can(g)) return 'It would do nothing right now';
+    if (def.can && !def.can(g)) return def.why?.(g) || 'It would do nothing right now';
     applyConsumable(g, option, cards);
     s.pack.hand = s.pack.hand.filter((id) => s.cards[id]);
   }

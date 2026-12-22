@@ -70,7 +70,7 @@ main { position: absolute; left: 260px; right: 0; top: 0; bottom: 0; }
 .cable.chain { height: 46px; top: 40px; }
 .cable.pulse { animation: pulse .5s; }
 @keyframes pulse { 50% { transform: scaleY(2.4); filter: brightness(1.8); } }
-.sell { position: absolute; bottom: 0; width: 100px; z-index: 6; padding: 2px; }
+.sell { position: absolute; top: 166px; width: 100px; z-index: 6; padding: 2px; }
 
 .item, .pack { position: relative; --frame: var(--frames-item); width: 96px; height: 140px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; text-align: center; padding: 3px; cursor: pointer; flex: none; }
 .item.manual { --frame: var(--frames-manual); }
@@ -81,7 +81,7 @@ main { position: absolute; left: 260px; right: 0; top: 0; bottom: 0; }
 .item .item-kind { display: none; }
 .item-name { font-weight: 700; font-size: 17px; border-width: 4px 6px; }
 .item-wrap { position: relative; }
-.item-buttons { position: absolute; top: 76px; left: -2px; width: 100px; display: flex; flex-direction: column; gap: 4px; z-index: 6; }
+.item-buttons { position: absolute; top: 148px; left: -2px; width: 100px; display: flex; flex-direction: column; gap: 4px; z-index: 6; }
 .item-buttons button { padding: 0; }
 
 /* Cards */
@@ -244,6 +244,8 @@ h1 { animation: marquee 2.4s ease-in-out infinite alternate; }
 .cable { animation: hum .5s steps(3) infinite alternate; }
 @keyframes hum { to { filter: brightness(1.35); } }
 .calm *, .calm *::before, .calm *::after { animation: none !important; transition: none !important; }
+button.unusable { filter: grayscale(.8) brightness(.7); }
+button.primary.unusable:not(:disabled) { animation: none; }
 </style>
 </head>
 <body>
@@ -688,6 +690,7 @@ h1 { animation: marquee 2.4s ease-in-out infinite alternate; }
       name: "Replay",
       text: "Creates a copy of the last Cheat Code or Manual used this run (not Replay)",
       can: (g) => !!g.s.lastUsed && g.freeConsumableSlots() > 0,
+      why: (g) => g.s.lastUsed ? "No free item slot" : "You have not used a Cheat Code or Manual yet",
       use: (g) => g.addConsumable(g.s.lastUsed)
     },
     luckyStart: { ...enhance("Lucky Start", "lucky", 2), text: "Makes up to 2 cards Lucky" },
@@ -695,6 +698,7 @@ h1 { animation: marquee 2.4s ease-in-out infinite alternate; }
       name: "Library Card",
       text: "Creates up to 2 Manuals",
       can: (g) => g.freeConsumableSlots() > 0,
+      why: () => "No free item slot",
       use: (g) => g.createRandom("manual", 2)
     },
     powerUp: { ...enhance("Power-Up", "charged", 2), text: "Makes up to 2 cards Charged" },
@@ -702,6 +706,7 @@ h1 { animation: marquee 2.4s ease-in-out infinite alternate; }
       name: "Cheat Sheet",
       text: "Creates up to 2 Cheat Codes",
       can: (g) => g.freeConsumableSlots() > 0,
+      why: () => "No free item slot",
       use: (g) => g.createRandom("cheat", 2)
     },
     bodyArmour: { ...enhance("Body Armour", "plated", 2), text: "Makes up to 2 cards Plated" },
@@ -712,12 +717,14 @@ h1 { animation: marquee 2.4s ease-in-out infinite alternate; }
       name: "Double Up",
       text: "Doubles your Tokens (maximum +20)",
       can: (g) => g.s.tokens > 0,
+      why: () => "You have no Tokens to double",
       use: (g) => g.addTokens(Math.min(20, Math.max(0, g.s.tokens)))
     },
     spinWheel: {
       name: "Spin the Wheel",
       text: "1 in 4 chance to give a random joker Neon, Hologram or Chrome",
       can: (g) => g.s.jokers.some((j) => !j.edition),
+      why: (g) => g.s.jokers.length ? "All your jokers already have an edition" : "You need a joker first",
       use: (g) => {
         let plain = g.s.jokers.filter((j) => !j.edition);
         g.roll(1, 4) && (g.pick("chance", plain).edition = g.pick("chance", ["neon", "holo", "chrome"]));
@@ -749,6 +756,7 @@ h1 { animation: marquee 2.4s ease-in-out infinite alternate; }
       name: "Cash Out",
       text: "Gives the total sell value of your jokers (maximum 50)",
       can: (g) => g.s.jokers.length > 0,
+      why: () => "You need a joker to cash out",
       use: (g) => g.addTokens(Math.min(50, g.s.jokers.reduce((n, j) => n + g.sellValue(j), 0)))
     },
     midas: { ...enhance("Midas", "gold", 1), text: "Makes 1 card Gold" },
@@ -761,6 +769,7 @@ h1 { animation: marquee 2.4s ease-in-out infinite alternate; }
       name: "New Challenger",
       text: "Creates a random joker (needs room)",
       can: (g) => g.freeJokerSlots() > 0,
+      why: () => "No free joker slot",
       use: (g) => g.createJoker()
     }
   }, MANUALS = Object.fromEntries(HAND_KEYS.map((key) => [key, {
@@ -1519,8 +1528,8 @@ h1 { animation: marquee 2.4s ease-in-out infinite alternate; }
   function canUse(s, item, ids = []) {
     let g = makeGame(s), cards = targetsFor(g, item, ids);
     if (typeof cards == "string") return cards;
-    let def = consumableDef(item), i = s.consumables.findIndex((c) => c.uid === item.uid), [taken] = i >= 0 ? s.consumables.splice(i, 1) : [null], ok = !def.can || def.can(g);
-    return taken && s.consumables.splice(i, 0, taken), ok ? null : "It would do nothing right now";
+    let def = consumableDef(item), i = s.consumables.findIndex((c) => c.uid === item.uid), [taken] = i >= 0 ? s.consumables.splice(i, 1) : [null], reason = !def.can || def.can(g) ? null : def.why?.(g) || "It would do nothing right now";
+    return taken && s.consumables.splice(i, 0, taken), reason;
   }
   function useConsumable(g, uid, ids) {
     let { s } = g;
@@ -1567,7 +1576,7 @@ h1 { animation: marquee 2.4s ease-in-out infinite alternate; }
     } else {
       let def = consumableDef(option), cards = targetsFor(g, option, ids);
       if (typeof cards == "string") return cards;
-      if (def.can && !def.can(g)) return "It would do nothing right now";
+      if (def.can && !def.can(g)) return def.why?.(g) || "It would do nothing right now";
       applyConsumable(g, option, cards), s.pack.hand = s.pack.hand.filter((id) => s.cards[id]);
     }
     return s.pack.options[index] = null, s.pack.picks -= 1, (s.pack.picks <= 0 || s.pack.options.every((o) => !o)) && closePack(s), null;
@@ -1969,7 +1978,7 @@ h1 { animation: marquee 2.4s ease-in-out infinite alternate; }
           { class: "item-buttons" },
           button("Use", () => {
             doUse(item) && (focus = null, selected = [], render());
-          }, { class: "primary", title: reason || null }),
+          }, { class: reason ? "primary unusable" : "primary", title: reason || null }),
           button(["Sell 1 ", coin()], () => {
             focus = null, doAction({ type: "sellConsumable", uid: item.uid });
           })

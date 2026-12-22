@@ -64,7 +64,7 @@ main { position: absolute; left: 260px; right: 0; top: 0; bottom: 0; }
 .cable.chain { height: 46px; top: 40px; }
 .cable.pulse { animation: pulse .5s; }
 @keyframes pulse { 50% { transform: scaleY(2.4); filter: brightness(1.8); } }
-.sell { position: absolute; bottom: 0; width: 100px; z-index: 6; padding: 2px; }
+.sell { position: absolute; top: 166px; width: 100px; z-index: 6; padding: 2px; }
 
 .item, .pack { position: relative; --frame: var(--frames-item); width: 96px; height: 140px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; text-align: center; padding: 3px; cursor: pointer; flex: none; }
 .item.manual { --frame: var(--frames-manual); }
@@ -75,7 +75,7 @@ main { position: absolute; left: 260px; right: 0; top: 0; bottom: 0; }
 .item .item-kind { display: none; }
 .item-name { font-weight: 700; font-size: 17px; border-width: 4px 6px; }
 .item-wrap { position: relative; }
-.item-buttons { position: absolute; top: 76px; left: -2px; width: 100px; display: flex; flex-direction: column; gap: 4px; z-index: 6; }
+.item-buttons { position: absolute; top: 148px; left: -2px; width: 100px; display: flex; flex-direction: column; gap: 4px; z-index: 6; }
 .item-buttons button { padding: 0; }
 
 /* Cards */
@@ -238,3 +238,5 @@ h1 { animation: marquee 2.4s ease-in-out infinite alternate; }
 .cable { animation: hum .5s steps(3) infinite alternate; }
 @keyframes hum { to { filter: brightness(1.35); } }
 .calm *, .calm *::before, .calm *::after { animation: none !important; transition: none !important; }
+button.unusable { filter: grayscale(.8) brightness(.7); }
+button.primary.unusable:not(:disabled) { animation: none; }

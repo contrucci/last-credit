@@ -304,7 +304,7 @@ function consumableRow() {
       wrap.append(h('div', { class: 'item-buttons' },
         button('Use', () => {
           if (doUse(item)) { focus = null; selected = []; render(); }
-        }, { class: 'primary', title: reason || null }),
+        }, { class: reason ? 'primary unusable' : 'primary', title: reason || null }),
         button(['Sell 1 ', coin()], () => { focus = null; doAction({ type: 'sellConsumable', uid: item.uid }); })));
     }
     row.append(wrap);

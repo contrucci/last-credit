@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createRun, act, preview, targetFor } from '../src/engine/run.js';
+import { createRun, act, preview, targetFor, canUse } from '../src/engine/run.js';
 import { makeGame } from '../src/engine/game.js';
 import { serialize, deserialize } from '../src/engine/save.js';
 import { BOSSES } from '../src/data/bosses.js';
@@ -258,4 +258,11 @@ test('a run can be lost and won', () => {
   }
   assert.equal(s.stage, 8);
   assert.equal(new Set(s.seenBosses).size, s.seenBosses.length);
+});
+
+test('a refused Cheat Code says what is missing', () => {
+  const state = createRun('WHY');
+  state.consumables = [{ uid: 900, kind: 'cheat', id: 'spinWheel' }];
+  assert.equal(canUse(state, state.consumables[0]), 'You need a joker first');
+  assert.equal(act(state, { type: 'use', uid: 900 }).error, 'You need a joker first');
 });
