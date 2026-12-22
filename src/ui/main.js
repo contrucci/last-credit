@@ -10,6 +10,7 @@ import { BOSS } from '../data/bosses.js';
 import { consumableDef } from '../data/consumables.js';
 import { debugPanel } from './debug.js';
 import { artImg, icon, setArtVars } from './art.js';
+import * as motion from './motion.js';
 
 /* global DEBUG */
 const SAVE_KEY = 'last-credit-save';
@@ -118,10 +119,25 @@ async function animate(events) {
   let pitch = 0;
   for (const e of events) {
     if (e.t === 'played') {
+      const held = e.cards.map((c) => screen.querySelector(`#hand [data-card="${c.id}"]`));
+      const starts = held.map((el) => el && motion.box(el));
       played.replaceChildren(...e.cards.map((c) => cardEl(c)));
-      for (const c of e.cards) screen.querySelector(`#hand [data-card="${c.id}"]`)?.remove();
+      held.forEach((el) => el?.remove());
+      if (!settings.reducedMotion) {
+        [...played.children].forEach((el, i) => {
+          if (!starts[i]) return;
+          const to = motion.box(el);
+          const dx = starts[i].x - to.x;
+          const dy = starts[i].y - to.y;
+          el.animate([
+            { transform: `translate(${dx}px, ${dy}px)` },
+            { transform: `translate(${dx / 3}px, ${dy / 3 - 50}px) rotate(${(i - 2) * 6}deg) scale(1.15)`, offset: 0.6 },
+            { transform: 'none' },
+          ], { duration: 300 / settings.speed, delay: (55 * i) / settings.speed, fill: 'backwards', easing: 'ease-out' });
+        });
+      }
       audio.sfx('card');
-      await wait(260);
+      await wait(320 + 55 * e.cards.length);
     } else if (e.t === 'hand') {
       $('#hand-name').textContent = `${HANDS[e.type].name}  Lv ${e.level}`;
       show(e.points, e.mult);
@@ -141,13 +157,15 @@ async function animate(events) {
       if (e.disabled) pop(el, 'Disabled', 'bad');
       else parts.forEach(([text, kind]) => pop(el, e.t === 'chain' ? `Chain ${text}` : text, kind));
       if (parts.length) audio.sfx('tick', pitch++);
+      if (parts.length && el && e.t !== 'chain') { const r = motion.box(el); motion.sparks(r.x + r.w / 2, r.y + r.h / 2, e.xmult ? 14 : 4); }
+      if (e.xmult) motion.shake(e.t === 'chain' ? 12 : 6);
       if (e.total) show(...e.total);
       await wait(e.again ? 260 : 320);
     } else if (e.t === 'score') {
       const box = $('#score');
-      box.textContent = format(e.total);
+      motion.countUp(box, e.total - e.score, e.total, format);
       $('#last-score').textContent = `+${format(e.score)}`;
-      if (e.score >= state.round?.target) { box.closest('.scorebox').classList.add('onfire'); audio.sfx('win'); }
+      if (e.score >= state.round?.target) { box.closest('.scorebox').classList.add('onfire'); audio.sfx('win'); motion.shake(14); motion.sparks(130, 250, 24); }
       pop(box, null);
       await wait(650);
     } else if (e.t === 'destroy') {
@@ -331,7 +349,7 @@ function sidebar() {
     h('div', { class: 'stats' },
       h('div', { html: icon('hand') }, 'Hands', h('b', { id: 'hands-left' }, r && state.phase === 'play' ? r.hands : '-')),
       h('div', { html: icon('discard') }, 'Discards', h('b', {}, r && state.phase === 'play' ? r.discards : '-')),
-      h('div', { html: icon('token') }, 'Tokens', h('b', { class: 'tokens' }, state.tokens)),
+      h('div', { html: icon('token') }, 'Tokens', h('b', { class: 'tokens', id: 'tokens' }, state.tokens)),
       h('div', { html: icon('stage') }, 'Stage', h('b', {}, `${state.stage}/8`))),
     h('div', { class: 'side-buttons' },
       button('Run info', () => { if (!busy) { menu = 'info'; render(); } }),
@@ -403,7 +421,7 @@ function shopScreen() {
   const offer = (o, i) => {
     if (!o) return h('div', { class: 'offer sold' }, 'Sold');
     const el = o.kind === 'joker' ? jokerEl(state, { id: o.id, edition: o.edition }, { price: o.price }) : itemEl(o);
-    return h('div', { class: 'offer' }, el, button([o.kind === 'joker' ? `Buy joker ${o.price} ` : `Buy ${o.price} `, coin()], () => doAction({ type: 'buy', index: i }), { class: 'primary', disabled: state.tokens < o.price }));
+    return h('div', { class: 'offer' }, el, button([o.kind === 'joker' ? `Buy joker ${o.price} ` : `Buy ${o.price} `, coin()], () => { motion.from(el); doAction({ type: 'buy', index: i }); }, { class: 'primary', disabled: state.tokens < o.price }));
   };
   return h('div', { class: 'shop' },
     h('div', { class: 'shop-row' }, h('h3', {}, 'Jokers and items'), h('div', { class: 'offers' }, s.cards.map(offer))),
@@ -429,6 +447,7 @@ function packScreen() {
       o.kind === 'cheat' ? h('div', { class: 'option-text' }, consumableDef(o).text) : null,
       button(o.kind === 'card' ? 'Add to deck' : o.kind === 'joker' ? 'Take' : 'Use', () => {
         if (busy) return;
+        motion.from(el);
         if (send({ type: 'pickPack', index: i, cards: selected })) { selected = []; audio.sfx('cable'); render(); }
       }, { class: 'primary' }));
   };
@@ -540,6 +559,7 @@ function overlay() {
 // ---------------- Render ----------------
 function render() {
   hideTip();
+  const before = motion.snapshot();
   if (focus && state && ![...state.jokers, ...state.consumables].some((x) => x.uid === focus.uid)) focus = null;
   const parts = [];
   if (!state) parts.push(titleScreen());
@@ -556,6 +576,8 @@ function render() {
   }
   if (menu) parts.push(overlay());
   screen.replaceChildren(...parts);
+  // After the background is set, so positions are final.
+  queueMicrotask(() => motion.play(before, state));
   stage.dataset.bg = !state ? 'title' : ['shop', 'pack'].includes(state.phase) ? 'shop' : 'play';
   document.body.dataset.bg = stage.dataset.bg;
   const boss = state?.phase === 'play' && state.round.boss;
@@ -596,6 +618,7 @@ function fit() {
 function start() {
   stage.append(screen, toastBox, h('div', { class: 'crt-layer' }));
   document.body.append(stage);
+  motion.initMotion(stage, screen, () => scale, () => settings.speed, () => settings.reducedMotion);
   initTooltip(stage, () => scale);
   window.addEventListener('resize', fit);
   window.addEventListener('keydown', onKey);

@@ -203,3 +203,38 @@ input[type="checkbox"]:checked { background-image: var(--ui-checkOn); }
 .enh-label { left: 14px; right: 14px; bottom: 3px; z-index: 2; border: 5px solid transparent; border-image: var(--ui-tooltip) var(--sp) fill / 5px; color: var(--ink); line-height: 1; text-shadow: none; }
 .fire { height: 48px; }
 .scrap-mark { color: var(--ink); text-shadow: 0 2px 4px #000, 0 0 8px #000; }
+/* Buttons in a row line up, however long the text above them is. */
+.offers { align-items: stretch; }
+.offer:not(.sold) > button { margin-top: auto; }
+
+/* Movement. Idle motion is on the pictures inside, so the things you click stay still. */
+#fx { position: absolute; inset: 0; pointer-events: none; z-index: 24; overflow: hidden; perspective: 900px; }
+.ghost { pointer-events: none; }
+.fx-spark, .fx-coin { position: absolute; width: 24px; height: 24px; background: var(--stickers-star) center / contain no-repeat; }
+.fx-coin { width: 30px; height: 30px; background-image: var(--icons-token); }
+.joker img { animation: breathe 3.2s ease-in-out infinite alternate; }
+.joker:nth-of-type(2n) img { animation-delay: -1.3s; }
+.joker:nth-of-type(3n) img { animation-delay: -2.4s; }
+.pack img, .item img { animation: breathe 2.6s ease-in-out infinite alternate; }
+@keyframes breathe { from { scale: 1; } to { scale: 1.055; translate: 0 -1px; } }
+.card .court, .card .suit.big { animation: hover-float 2.8s ease-in-out infinite alternate; }
+.card:nth-child(2n) .court, .card:nth-child(2n) .suit.big { animation-delay: -1.4s; }
+@keyframes hover-float { to { translate: 0 -4px; } }
+#hand .card, .pack-hand .card { transition: translate .12s, top .12s; }
+#hand .card:hover { translate: 0 -10px; }
+.joker, .item, .pack { transition: translate .12s, rotate .12s; }
+.joker:hover, .offer .item:hover, .pack:hover { translate: 0 -6px; rotate: 1.5deg; }
+button { transition: translate .08s, scale .08s; }
+button:hover:not(:disabled) { translate: 0 -2px; }
+button:active:not(:disabled) { translate: 0 1px; scale: .95; }
+button.primary:not(:disabled) { animation: beckon 1.6s ease-in-out infinite alternate; }
+.shop button.primary, .pack-screen button.primary { animation: none; }
+@keyframes beckon { to { filter: brightness(1.22); } }
+h1 { animation: marquee 2.4s ease-in-out infinite alternate; }
+@keyframes marquee { to { text-shadow: 0 0 44px #ff8a1f, 6px 6px 0 var(--purple); scale: 1.02; } }
+.icon-token { animation: spin 5s ease-in-out infinite; }
+@keyframes spin { 0%, 80% { transform: rotateY(0); } 100% { transform: rotateY(360deg); } }
+.round-card.current { animation: beckon 1.4s ease-in-out infinite alternate; }
+.cable { animation: hum .5s steps(3) infinite alternate; }
+@keyframes hum { to { filter: brightness(1.35); } }
+.calm *, .calm *::before, .calm *::after { animation: none !important; transition: none !important; }

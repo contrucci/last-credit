@@ -209,6 +209,41 @@ input[type="checkbox"]:checked { background-image: var(--ui-checkOn); }
 .enh-label { left: 14px; right: 14px; bottom: 3px; z-index: 2; border: 5px solid transparent; border-image: var(--ui-tooltip) var(--sp) fill / 5px; color: var(--ink); line-height: 1; text-shadow: none; }
 .fire { height: 48px; }
 .scrap-mark { color: var(--ink); text-shadow: 0 2px 4px #000, 0 0 8px #000; }
+/* Buttons in a row line up, however long the text above them is. */
+.offers { align-items: stretch; }
+.offer:not(.sold) > button { margin-top: auto; }
+
+/* Movement. Idle motion is on the pictures inside, so the things you click stay still. */
+#fx { position: absolute; inset: 0; pointer-events: none; z-index: 24; overflow: hidden; perspective: 900px; }
+.ghost { pointer-events: none; }
+.fx-spark, .fx-coin { position: absolute; width: 24px; height: 24px; background: var(--stickers-star) center / contain no-repeat; }
+.fx-coin { width: 30px; height: 30px; background-image: var(--icons-token); }
+.joker img { animation: breathe 3.2s ease-in-out infinite alternate; }
+.joker:nth-of-type(2n) img { animation-delay: -1.3s; }
+.joker:nth-of-type(3n) img { animation-delay: -2.4s; }
+.pack img, .item img { animation: breathe 2.6s ease-in-out infinite alternate; }
+@keyframes breathe { from { scale: 1; } to { scale: 1.055; translate: 0 -1px; } }
+.card .court, .card .suit.big { animation: hover-float 2.8s ease-in-out infinite alternate; }
+.card:nth-child(2n) .court, .card:nth-child(2n) .suit.big { animation-delay: -1.4s; }
+@keyframes hover-float { to { translate: 0 -4px; } }
+#hand .card, .pack-hand .card { transition: translate .12s, top .12s; }
+#hand .card:hover { translate: 0 -10px; }
+.joker, .item, .pack { transition: translate .12s, rotate .12s; }
+.joker:hover, .offer .item:hover, .pack:hover { translate: 0 -6px; rotate: 1.5deg; }
+button { transition: translate .08s, scale .08s; }
+button:hover:not(:disabled) { translate: 0 -2px; }
+button:active:not(:disabled) { translate: 0 1px; scale: .95; }
+button.primary:not(:disabled) { animation: beckon 1.6s ease-in-out infinite alternate; }
+.shop button.primary, .pack-screen button.primary { animation: none; }
+@keyframes beckon { to { filter: brightness(1.22); } }
+h1 { animation: marquee 2.4s ease-in-out infinite alternate; }
+@keyframes marquee { to { text-shadow: 0 0 44px #ff8a1f, 6px 6px 0 var(--purple); scale: 1.02; } }
+.icon-token { animation: spin 5s ease-in-out infinite; }
+@keyframes spin { 0%, 80% { transform: rotateY(0); } 100% { transform: rotateY(360deg); } }
+.round-card.current { animation: beckon 1.4s ease-in-out infinite alternate; }
+.cable { animation: hum .5s steps(3) infinite alternate; }
+@keyframes hum { to { filter: brightness(1.35); } }
+.calm *, .calm *::before, .calm *::after { animation: none !important; transition: none !important; }
 </style>
 </head>
 <body>
@@ -1439,8 +1474,8 @@ input[type="checkbox"]:checked { background-image: var(--ui-checkOn); }
         c.enh === "gold" && lines.push({ label: "Gold card", tokens: 3 }), c.sticker === "manual" && g.addConsumable({ kind: "manual", id: r.lastHand });
     }
     g.each("roundEnd", (e) => {
-      let tokens = e.def.roundEnd(g.ctx(e));
-      tokens && lines.push({ label: e.def.name, tokens });
+      let tokens2 = e.def.roundEnd(g.ctx(e));
+      tokens2 && lines.push({ label: e.def.name, tokens: tokens2 });
     });
     for (let i of g.links()) {
       let fam = g.family(s.jokers[i]);
@@ -1537,7 +1572,7 @@ input[type="checkbox"]:checked { background-image: var(--ui-checkOn); }
     }
     return s.pack.options[index] = null, s.pack.picks -= 1, (s.pack.picks <= 0 || s.pack.options.every((o) => !o)) && closePack(s), null;
   }
-  var moveTo = (list, from, to) => from < 0 || from >= list.length || to < 0 || to >= list.length ? "Cannot move there" : (list.splice(to, 0, ...list.splice(from, 1)), null), ACTIONS = {
+  var moveTo = (list, from2, to) => from2 < 0 || from2 >= list.length || to < 0 || to >= list.length ? "Cannot move there" : (list.splice(to, 0, ...list.splice(from2, 1)), null), ACTIONS = {
     startRound: { phase: ["select"], run: (g) => startRound(g) },
     play: { phase: ["play"], run: (g, a) => playHand(g, a.cards) },
     discard: { phase: ["play"], run: (g, a) => discard(g, a.cards) },
@@ -1604,6 +1639,156 @@ input[type="checkbox"]:checked { background-image: var(--ui-checkOn); }
     }
   }
 
+  // src/ui/motion.js
+  var stage2 = null, screen = null, layer = null, scaleOf2 = () => 1, speedOf = () => 1, calm = () => !1, scene = "", tokens = null, origin = null;
+  function initMotion(root, content, getScale, getSpeed, isCalm) {
+    stage2 = root, screen = content, scaleOf2 = getScale, speedOf = getSpeed, calm = isCalm, layer = document.createElement("div"), layer.id = "fx", stage2.append(layer);
+  }
+  var ms = (n) => n / speedOf(), BACK = "cubic-bezier(.2,1.4,.4,1)", OUT = "cubic-bezier(.2,.8,.3,1)";
+  function box2(el) {
+    let root = stage2.getBoundingClientRect(), r = el.getBoundingClientRect(), s = scaleOf2();
+    return { x: (r.left - root.left) / s, y: (r.top - root.top) / s, w: r.width / s, h: r.height / s };
+  }
+  var from = (el) => {
+    el && (origin = box2(el));
+  }, keyOf = (el) => el.dataset.card !== void 0 ? el.dataset.card.startsWith("opt") ? null : `c${el.dataset.card}` : el.dataset.uid ? `u${el.dataset.uid}` : null;
+  function snapshot() {
+    let seen = /* @__PURE__ */ new Map();
+    for (let el of screen.querySelectorAll("[data-card], [data-uid]")) {
+      let key = keyOf(el);
+      key && seen.set(key, { rect: box2(el), el, zone: el.closest("#hand") ? "hand" : el.closest("#played") ? "played" : "other" });
+    }
+    return seen;
+  }
+  function ghost(el, rect) {
+    let copy = el.cloneNode(!0);
+    return copy.classList.add("ghost"), copy.classList.remove("selected", "dragging", "pop"), copy.removeAttribute("data-card"), copy.removeAttribute("data-uid"), copy.style.cssText += `;position:absolute;left:${rect.x}px;top:${rect.y}px;width:${rect.w}px;height:${rect.h}px;margin:0;transform:none`, layer.append(copy), copy;
+  }
+  var fly = (el, frames, options) => {
+    let a = el.animate(frames, { fill: "both", ...options });
+    return a.onfinish = () => el.remove(), a;
+  };
+  function deal(el, order, pile) {
+    let to = box2(el), delay = ms(70 * order), travel = ms(300), back = document.createElement("div");
+    back.className = "card back ghost", back.style.cssText = `position:absolute;left:${to.x}px;top:${to.y}px;width:${to.w}px;height:${to.h}px`, layer.append(back);
+    let dx = pile.x - to.x, dy = pile.y - to.y;
+    fly(back, [
+      { transform: `translate(${dx}px, ${dy}px) rotate(14deg)`, opacity: 1 },
+      { transform: `translate(${dx * 0.45}px, ${dy * 0.45 - 70}px) rotate(-8deg)`, opacity: 1, offset: 0.55 },
+      { transform: "translate(0, 0) scale(1, 1)", opacity: 1, offset: 0.92 },
+      { transform: "scale(0.04, 1.06)", opacity: 1 }
+    ], { duration: travel, delay, easing: "ease-in-out" }), el.animate([
+      { transform: "scale(0.04, 1.06)", opacity: 1 },
+      { transform: "scale(1.06, 0.97)", opacity: 1, offset: 0.7 },
+      { transform: "scale(1, 1)", opacity: 1 }
+    ], { duration: ms(170), delay: delay + travel, easing: "ease-out", fill: "backwards" }), el.animate([{ opacity: 0 }, { opacity: 0 }], { duration: delay + travel });
+  }
+  function glide(el, was, order) {
+    let now = box2(el), dx = was.x - now.x, dy = was.y - now.y;
+    if (Math.abs(dx) < 2 && Math.abs(dy) < 2) return;
+    let far = Math.hypot(dx, dy) > 120;
+    el.animate([
+      { transform: `translate(${dx}px, ${dy}px)${far ? " rotate(-10deg)" : ""}` },
+      { transform: "translate(0, 0)" }
+    ], { duration: ms(far ? 320 : 180), delay: far ? ms(60 * order) : 0, easing: far ? BACK : OUT, fill: "backwards" });
+  }
+  function arrive(el) {
+    let to = box2(el);
+    origin ? el.animate([
+      { transform: `translate(${origin.x - to.x}px, ${origin.y - to.y}px) scale(1.1)` },
+      { transform: `translate(${(origin.x - to.x) / 2}px, ${(origin.y - to.y) / 2 - 60}px) scale(1.25) rotate(8deg)`, offset: 0.5 },
+      { transform: "translate(0, 0) scale(1)" }
+    ], { duration: ms(420), easing: "ease-in-out" }) : el.animate([{ transform: "translateY(-80px) scale(1.3)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: ms(350), easing: BACK }), setTimeout(() => sparks(to.x + to.w / 2, to.y + to.h / 2, 8), ms(380));
+  }
+  function sparks(x, y, count = 10, kind = "spark") {
+    if (!calm())
+      for (let i = 0; i < count; i++) {
+        let p = document.createElement("i");
+        p.className = `fx-${kind}`, p.style.cssText = `left:${x}px;top:${y}px`, layer.append(p);
+        let angle = Math.PI * 2 * i / count + Math.random(), reach = 40 + Math.random() * 90;
+        fly(p, [
+          { transform: "translate(-50%, -50%) scale(.3)", opacity: 1 },
+          { transform: `translate(calc(-50% + ${Math.cos(angle) * reach}px), calc(-50% + ${Math.sin(angle) * reach}px)) scale(1) rotate(200deg)`, opacity: 1, offset: 0.6 },
+          { transform: `translate(calc(-50% + ${Math.cos(angle) * reach * 1.2}px), calc(-50% + ${Math.sin(angle) * reach * 1.2 + 40}px)) scale(.2) rotate(300deg)`, opacity: 0 }
+        ], { duration: ms(600 + Math.random() * 250), easing: OUT });
+      }
+  }
+  function coins(to, amount, start2) {
+    let count = Math.min(14, Math.max(3, amount));
+    for (let i = 0; i < count; i++) {
+      let c = document.createElement("i");
+      c.className = "fx-coin";
+      let x = start2.x + start2.w / 2 + (Math.random() - 0.5) * 60, y = start2.y + start2.h / 2 + (Math.random() - 0.5) * 30;
+      c.style.cssText = `left:${x}px;top:${y}px`, layer.append(c);
+      let dx = to.x + to.w / 2 - x, dy = to.y + to.h / 2 - y;
+      fly(c, [
+        { transform: "translate(-50%, -50%) scale(.4)", opacity: 0 },
+        { transform: `translate(calc(-50% + ${dx * 0.3}px), calc(-50% + ${dy * 0.3 - 90}px)) scale(1.3) rotateY(540deg)`, opacity: 1, offset: 0.45 },
+        { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.8) rotateY(1080deg)`, opacity: 1 }
+      ], { duration: ms(620), delay: ms(45 * i), easing: "ease-in" });
+    }
+  }
+  function countUp(el, start2, end, format2, duration = 500) {
+    let began = performance.now(), step2 = (now) => {
+      let k = Math.min(1, (now - began) / ms(duration));
+      el.textContent = format2(k === 1 ? end : Math.round(start2 + (end - start2) * k)), k < 1 && el.isConnected && requestAnimationFrame(step2);
+    };
+    requestAnimationFrame(step2);
+  }
+  function shake(strength = 8) {
+    if (calm()) return;
+    let frames = Array.from({ length: 8 }, (_, i) => ({
+      transform: i === 7 ? "none" : `translate(${(Math.random() - 0.5) * strength * 2}px, ${(Math.random() - 0.5) * strength}px)`
+    }));
+    screen.animate(frames, { duration: ms(320) });
+  }
+  var ENTRANCES = [
+    [".title > *", [{ transform: "translateY(-60px) scale(1.15)", opacity: 0 }, { transform: "none", opacity: 1 }], 120],
+    [".round-card", [{ translate: "0 140px", rotate: "-6deg", opacity: 0 }, { translate: "0 0", rotate: "0deg" }], 90],
+    [".shop-row", [{ translate: "-70px 0", opacity: 0 }, { translate: "0 0", opacity: 1 }], 80],
+    [".shop .offer", [{ transform: "translateY(-90px) rotate(8deg) scale(.6)", opacity: 0 }, { transform: "none", opacity: 1 }], 90],
+    [".pack-screen .offer", [{ transform: "translateY(120px) rotateY(180deg) scale(.3)", opacity: 0 }, { transform: "none", opacity: 1 }], 110],
+    [".cashout > *", [{ transform: "translateX(-40px)", opacity: 0 }, { transform: "none", opacity: 1 }], 140]
+  ];
+  function enter() {
+    for (let [selector, frames, stagger] of ENTRANCES)
+      screen.querySelectorAll(selector).forEach((el, i) => {
+        el.animate(frames, { duration: ms(380), delay: ms(stagger * i), easing: BACK, fill: "backwards" });
+      });
+    screen.querySelector(".pack-screen") && sparks(814, 330, 18);
+  }
+  function play(before, state2) {
+    let nextScene = state2 ? [state2.phase, state2.stage, state2.roundIndex, state2.shop?.rerollCost, state2.shop?.freeRerollUsed].join() : "title", changed = nextScene !== scene;
+    scene = nextScene;
+    let had = tokens;
+    if (tokens = state2 ? state2.tokens : null, calm()) {
+      origin = null;
+      return;
+    }
+    if (changed && enter(), !state2) {
+      origin = null;
+      return;
+    }
+    let pileEl = screen.querySelector(".pile .card"), after = snapshot(), dealt = 0, moved = 0;
+    for (let [key, now] of after) {
+      let was = before.get(key);
+      was ? glide(now.el, was.rect, now.zone === was.zone ? 0 : moved++) : key[0] === "c" && now.zone === "hand" && pileEl ? deal(now.el, dealt++, box2(pileEl)) : key[0] === "u" && had !== null && arrive(now.el);
+    }
+    dealt && pileEl && pileEl.animate([{ scale: 1 }, { scale: 0.9 }, { scale: 1 }], { duration: ms(140), iterations: Math.min(dealt, 8) });
+    let gone = 0;
+    for (let [key, was] of before)
+      if (!after.has(key))
+        if (key[0] === "c" && was.zone !== "other") {
+          let played = was.zone === "played";
+          fly(ghost(was.el, was.rect), [
+            { transform: "none", opacity: 1 },
+            { transform: `translate(${played ? 500 : 180}px, ${played ? -40 : 260}px) rotate(${played ? 35 : 60}deg) scale(.7)`, opacity: 0 }
+          ], { duration: ms(380), delay: ms(45 * gone++), easing: "ease-in" });
+        } else key[0] === "u" && (fly(ghost(was.el, was.rect), [{ transform: "none", opacity: 1 }, { transform: "translateY(-40px) rotate(20deg) scale(.1)", opacity: 0 }], { duration: ms(350), easing: "ease-in" }), sparks(was.rect.x + was.rect.w / 2, was.rect.y + was.rect.h / 2, 10));
+    let counter = screen.querySelector("#tokens");
+    counter && had !== null && tokens !== had && (tokens > had && (coins(box2(counter), tokens - had, origin || { x: 780, y: 420, w: 0, h: 0 }), countUp(counter, had, tokens, String, 900)), counter.animate([{ scale: 1 }, { scale: 1.45 }, { scale: 1 }], { duration: ms(300), delay: tokens > had ? ms(600) : 0 })), origin = null;
+  }
+
   // src/ui/main.js
   var SAVE_KEY = "last-credit-save", SETTINGS_KEY = "last-credit-settings", WIDTH = 1366, HEIGHT = 768, stored = (key) => {
     try {
@@ -1622,7 +1807,7 @@ input[type="checkbox"]:checked { background-image: var(--ui-checkOn); }
     Object.assign(settings, JSON.parse(stored(SETTINGS_KEY) || "{}"));
   } catch {
   }
-  var state = null, selected = [], menu = null, focus = null, busy = !1, scale = 1, saveFailed = !1, stage2 = h("div", { id: "stage" }), screen = h("div", { id: "screen" }), toastBox = h("div", { id: "toast", role: "status" });
+  var state = null, selected = [], menu = null, focus = null, busy = !1, scale = 1, saveFailed = !1, stage3 = h("div", { id: "stage" }), screen2 = h("div", { id: "screen" }), toastBox = h("div", { id: "toast", role: "status" });
   function save() {
     state && (saveFailed = !store(SAVE_KEY, serialize(state)));
   }
@@ -1645,25 +1830,32 @@ input[type="checkbox"]:checked { background-image: var(--ui-checkOn); }
   function newRun(seed) {
     state = createRun(seed || Math.random().toString(36).slice(2, 10).toUpperCase()), selected = [], menu = null, focus = null, save(), render();
   }
-  var wait = (ms) => new Promise((done) => setTimeout(done, ms / settings.speed));
+  var wait = (ms2) => new Promise((done) => setTimeout(done, ms2 / settings.speed));
   function pop(el, text, kind) {
     if (!el || (el.classList.remove("pop"), el.offsetWidth, el.classList.add("pop"), !text)) return;
-    let root = stage2.getBoundingClientRect(), r = el.getBoundingClientRect(), label = h("div", { class: `float ${kind}`, style: `left:${(r.left - root.left + r.width / 2) / scale}px;top:${(r.top - root.top) / scale}px` }, text);
-    stage2.append(label), setTimeout(() => label.remove(), 900 / settings.speed);
+    let root = stage3.getBoundingClientRect(), r = el.getBoundingClientRect(), label = h("div", { class: `float ${kind}`, style: `left:${(r.left - root.left + r.width / 2) / scale}px;top:${(r.top - root.top) / scale}px` }, text);
+    stage3.append(label), setTimeout(() => label.remove(), 900 / settings.speed);
   }
   function describe(e) {
     let parts = [];
     return e.points && parts.push([`+${format(e.points)}`, "points"]), e.mult && parts.push([`+${format(e.mult)} Mult`, "mult"]), e.xmult && parts.push([`x${format(e.xmult)} Mult`, "xmult"]), e.tokens && parts.push([`+${e.tokens} T`, "gold"]), parts;
   }
   async function animate(events) {
-    let $ = (sel) => screen.querySelector(sel), points = $("#points"), mult = $("#mult"), played = $("#played"), show = (p, m) => {
+    let $ = (sel) => screen2.querySelector(sel), points = $("#points"), mult = $("#mult"), played = $("#played"), show = (p, m) => {
       points.textContent = format(p), mult.textContent = format(m);
     }, pitch = 0;
     for (let e of events)
       if (e.t === "played") {
-        played.replaceChildren(...e.cards.map((c) => cardEl(c)));
-        for (let c of e.cards) screen.querySelector(`#hand [data-card="${c.id}"]`)?.remove();
-        sfx("card"), await wait(260);
+        let held = e.cards.map((c) => screen2.querySelector(`#hand [data-card="${c.id}"]`)), starts = held.map((el) => el && box2(el));
+        played.replaceChildren(...e.cards.map((c) => cardEl(c))), held.forEach((el) => el?.remove()), settings.reducedMotion || [...played.children].forEach((el, i) => {
+          if (!starts[i]) return;
+          let to = box2(el), dx = starts[i].x - to.x, dy = starts[i].y - to.y;
+          el.animate([
+            { transform: `translate(${dx}px, ${dy}px)` },
+            { transform: `translate(${dx / 3}px, ${dy / 3 - 50}px) rotate(${(i - 2) * 6}deg) scale(1.15)`, offset: 0.6 },
+            { transform: "none" }
+          ], { duration: 300 / settings.speed, delay: 55 * i / settings.speed, fill: "backwards", easing: "ease-out" });
+        }), sfx("card"), await wait(320 + 55 * e.cards.length);
       } else if (e.t === "hand") {
         $("#hand-name").textContent = `${HANDS[e.type].name}  Lv ${e.level}`, show(e.points, e.mult);
         for (let card of played.children) card.classList.toggle("scoring", e.scoring.includes(Number(card.dataset.card)));
@@ -1672,10 +1864,14 @@ input[type="checkbox"]:checked { background-image: var(--ui-checkOn); }
         let el = e.t === "joker" || e.t === "link" ? $(`#jokers [data-uid="${e.uid}"]`) : e.t === "chain" ? $("#jokers") : $(`[data-card="${e.card}"]`);
         e.t === "link" && ($(`.cable[data-right="${e.uid}"]`)?.classList.add("pulse"), pop($(`#jokers [data-uid="${e.left}"]`), null), sfx("cable")), (e.t === "card" || e.t === "held") && e.uid && pop($(`#jokers [data-uid="${e.uid}"]`), null);
         let parts = describe(e);
-        e.disabled ? pop(el, "Disabled", "bad") : parts.forEach(([text, kind]) => pop(el, e.t === "chain" ? `Chain ${text}` : text, kind)), parts.length && sfx("tick", pitch++), e.total && show(...e.total), await wait(e.again ? 260 : 320);
+        if (e.disabled ? pop(el, "Disabled", "bad") : parts.forEach(([text, kind]) => pop(el, e.t === "chain" ? `Chain ${text}` : text, kind)), parts.length && sfx("tick", pitch++), parts.length && el && e.t !== "chain") {
+          let r = box2(el);
+          sparks(r.x + r.w / 2, r.y + r.h / 2, e.xmult ? 14 : 4);
+        }
+        e.xmult && shake(e.t === "chain" ? 12 : 6), e.total && show(...e.total), await wait(e.again ? 260 : 320);
       } else if (e.t === "score") {
-        let box2 = $("#score");
-        box2.textContent = format(e.total), $("#last-score").textContent = `+${format(e.score)}`, e.score >= state.round?.target && (box2.closest(".scorebox").classList.add("onfire"), sfx("win")), pop(box2, null), await wait(650);
+        let box3 = $("#score");
+        countUp(box3, e.total - e.score, e.total, format), $("#last-score").textContent = `+${format(e.score)}`, e.score >= state.round?.target && (box3.closest(".scorebox").classList.add("onfire"), sfx("win"), shake(14), sparks(130, 250, 24)), pop(box3, null), await wait(650);
       } else e.t === "destroy" ? ($(`[data-card="${e.card}"]`)?.classList.add("destroyed"), await wait(250)) : e.t === "levelUp" ? (pop($(`#jokers [data-uid="${e.uid}"]`), `${HANDS[e.type].name} level up`, "gold"), await wait(350)) : e.t === "note" ? (pop($(`[data-card="${e.card}"]`), e.text, "gold"), await wait(300)) : e.t === "jokerGone" && ($(`#jokers [data-uid="${e.uid}"]`)?.classList.add("destroyed"), await wait(400));
     await wait(450);
   }
@@ -1683,9 +1879,9 @@ input[type="checkbox"]:checked { background-image: var(--ui-checkOn); }
     if (busy || state.phase !== "play") return;
     let before = state.round, result = send({ type: "play", cards: selected });
     if (result) {
-      selected = [], busy = !0, hideTip(), screen.querySelectorAll(".actions button").forEach((b) => {
+      selected = [], busy = !0, hideTip(), screen2.querySelectorAll(".actions button").forEach((b) => {
         b.disabled = !0;
-      }), screen.querySelector("#hands-left").textContent = before.hands;
+      }), screen2.querySelector("#hands-left").textContent = before.hands;
       try {
         await animate(result.events);
       } finally {
@@ -1737,7 +1933,7 @@ input[type="checkbox"]:checked { background-image: var(--ui-checkOn); }
         el,
         i,
         row,
-        (from, to) => doAction({ type: "moveJoker", from, to }, "card"),
+        (from2, to) => doAction({ type: "moveJoker", from: from2, to }, "card"),
         () => {
           focus = focus?.uid === joker.uid ? null : { kind: "joker", uid: joker.uid }, render();
         }
@@ -1831,7 +2027,7 @@ input[type="checkbox"]:checked { background-image: var(--ui-checkOn); }
         { class: "stats" },
         h("div", { html: icon("hand") }, "Hands", h("b", { id: "hands-left" }, r && state.phase === "play" ? r.hands : "-")),
         h("div", { html: icon("discard") }, "Discards", h("b", {}, r && state.phase === "play" ? r.discards : "-")),
-        h("div", { html: icon("token") }, "Tokens", h("b", { class: "tokens" }, state.tokens)),
+        h("div", { html: icon("token") }, "Tokens", h("b", { class: "tokens", id: "tokens" }, state.tokens)),
         h("div", { html: icon("stage") }, "Stage", h("b", {}, `${state.stage}/8`))
       ),
       h(
@@ -1851,7 +2047,7 @@ input[type="checkbox"]:checked { background-image: var(--ui-checkOn); }
     let r = state.round, hand = h("div", { id: "hand" }), xs = spread(r.hand.length, 940, 116, 10);
     r.hand.forEach((id, i) => {
       let el = cardEl(state.cards[id], { faceDown: r.faceDown.includes(id), selected: selected.includes(id) });
-      el.style.left = `${xs[i]}px`, draggable(el, i, hand, (from, to) => doAction({ type: "moveCard", from, to }, "card"), () => toggle(id)), hand.append(el);
+      el.style.left = `${xs[i]}px`, draggable(el, i, hand, (from2, to) => doAction({ type: "moveCard", from: from2, to }, "card"), () => toggle(id)), hand.append(el);
     });
     let fiveLanes = r.boss === "fiveLanes" && selected.length < Math.min(5, r.hand.length);
     return [
@@ -1920,7 +2116,9 @@ input[type="checkbox"]:checked { background-image: var(--ui-checkOn); }
     let s = state.shop, freeReroll = !s.freeRerollUsed && state.jokers.some((j) => j.id === "DUN-03"), offer = (o, i) => {
       if (!o) return h("div", { class: "offer sold" }, "Sold");
       let el = o.kind === "joker" ? jokerEl(state, { id: o.id, edition: o.edition }, { price: o.price }) : itemEl(o);
-      return h("div", { class: "offer" }, el, button([o.kind === "joker" ? `Buy joker ${o.price} ` : `Buy ${o.price} `, coin()], () => doAction({ type: "buy", index: i }), { class: "primary", disabled: state.tokens < o.price }));
+      return h("div", { class: "offer" }, el, button([o.kind === "joker" ? `Buy joker ${o.price} ` : `Buy ${o.price} `, coin()], () => {
+        from(el), doAction({ type: "buy", index: i });
+      }, { class: "primary", disabled: state.tokens < o.price }));
     };
     return h(
       "div",
@@ -1948,7 +2146,7 @@ input[type="checkbox"]:checked { background-image: var(--ui-checkOn); }
         el,
         o.kind === "cheat" ? h("div", { class: "option-text" }, consumableDef(o).text) : null,
         button(o.kind === "card" ? "Add to deck" : o.kind === "joker" ? "Take" : "Use", () => {
-          busy || send({ type: "pickPack", index: i, cards: selected }) && (selected = [], sfx("cable"), render());
+          busy || (from(el), send({ type: "pickPack", index: i, cards: selected }) && (selected = [], sfx("cable"), render()));
         }, { class: "primary" })
       );
     };
@@ -2024,10 +2222,10 @@ input[type="checkbox"]:checked { background-image: var(--ui-checkOn); }
     }));
   }
   function check(label, key) {
-    let box2 = h("input", { type: "checkbox", onchange: (e) => {
+    let box3 = h("input", { type: "checkbox", onchange: (e) => {
       settings[key] = e.target.checked, saveSettings();
     } });
-    return box2.checked = settings[key], h("label", { class: "line" }, h("span", {}, label), box2);
+    return box3.checked = settings[key], h("label", { class: "line" }, h("span", {}, label), box3);
   }
   function fullscreen() {
     document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => toast("Fullscreen is blocked"));
@@ -2105,14 +2303,16 @@ input[type="checkbox"]:checked { background-image: var(--ui-checkOn); }
     );
   }
   function render() {
-    hideTip(), focus && state && ![...state.jokers, ...state.consumables].some((x) => x.uid === focus.uid) && (focus = null);
+    hideTip();
+    let before = snapshot();
+    focus && state && ![...state.jokers, ...state.consumables].some((x) => x.uid === focus.uid) && (focus = null);
     let parts = [];
     if (!state) parts.push(titleScreen());
     else {
       let phase = state.phase, main = h("main", {}, h("div", { class: "top" }, jokerRow(), consumableRow()));
       phase === "play" ? main.append(...playArea()) : phase === "select" ? main.append(selectScreen()) : phase === "won" ? main.append(cashoutScreen()) : phase === "shop" ? main.append(shopScreen()) : phase === "pack" ? main.append(packScreen()) : main.append(endScreen(phase === "victory")), parts.push(sidebar(), main);
     }
-    menu && parts.push(overlay()), screen.replaceChildren(...parts), stage2.dataset.bg = state ? ["shop", "pack"].includes(state.phase) ? "shop" : "play" : "title", document.body.dataset.bg = stage2.dataset.bg;
+    menu && parts.push(overlay()), screen2.replaceChildren(...parts), queueMicrotask(() => play(before, state)), stage3.dataset.bg = state ? ["shop", "pack"].includes(state.phase) ? "shop" : "play" : "title", document.body.dataset.bg = stage3.dataset.bg;
     let boss = state?.phase === "play" && state.round.boss;
     setMusic(boss ? "boss" : state && ["shop", "pack"].includes(state.phase) ? "shop" : "play");
   }
@@ -2144,10 +2344,10 @@ input[type="checkbox"]:checked { background-image: var(--ui-checkOn); }
     }
   }
   function fit() {
-    scale = Math.min(window.innerWidth / WIDTH, window.innerHeight / HEIGHT), stage2.style.transform = `translate(-50%, -50%) scale(${scale})`;
+    scale = Math.min(window.innerWidth / WIDTH, window.innerHeight / HEIGHT), stage3.style.transform = `translate(-50%, -50%) scale(${scale})`;
   }
   function start() {
-    stage2.append(screen, toastBox, h("div", { class: "crt-layer" })), document.body.append(stage2), initTooltip(stage2, () => scale), window.addEventListener("resize", fit), window.addEventListener("keydown", onKey), window.addEventListener("pointerdown", () => unlock()), window.addEventListener("keydown", () => unlock()), setArtVars(), saveSettings(), fit(), render();
+    stage3.append(screen2, toastBox, h("div", { class: "crt-layer" })), document.body.append(stage3), initMotion(stage3, screen2, () => scale, () => settings.speed, () => settings.reducedMotion), initTooltip(stage3, () => scale), window.addEventListener("resize", fit), window.addEventListener("keydown", onKey), window.addEventListener("pointerdown", () => unlock()), window.addEventListener("keydown", () => unlock()), setArtVars(), saveSettings(), fit(), render();
   }
   start();
 })();
