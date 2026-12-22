@@ -246,6 +246,24 @@ h1 { animation: marquee 2.4s ease-in-out infinite alternate; }
 .calm *, .calm *::before, .calm *::after { animation: none !important; transition: none !important; }
 button.unusable { filter: grayscale(.8) brightness(.7); }
 button.primary.unusable:not(:disabled) { animation: none; }
+/* Sidebar: few, large elements that fill the column. */
+#side > .panel, #side > .stats { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: center; }
+#side > .stats { display: grid; grid-auto-rows: 1fr; }
+.stats div { display: flex; flex-direction: column; justify-content: center; }
+.stats b { font-size: 29px; line-height: 1.1; }
+.round-name { text-align: center; font-size: 24px; }
+#side .boss-line { flex-direction: column; gap: 4px; text-align: center; }
+#side .boss-art img { width: 108px; height: 96px; }
+#side .target { text-align: center; }
+#side .target b { font-size: 34px; }
+#score { font-size: 50px; line-height: 1; }
+#last-score { font-size: 20px; }
+#hand-name { font-size: 19px; }
+.formula { font-size: 36px; line-height: 1.1; }
+#points, #mult { padding: 1px 0; }
+#side { gap: 4px; }
+#side .warn { line-height: 1.1; }
+.fire { height: 76px; }
 </style>
 </head>
 <body>
@@ -1880,7 +1898,12 @@ button.primary.unusable:not(:disabled) { animation: none; }
         e.xmult && shake(e.t === "chain" ? 12 : 6), e.total && show(...e.total), await wait(e.again ? 260 : 320);
       } else if (e.t === "score") {
         let box3 = $("#score");
-        countUp(box3, e.total - e.score, e.total, format), $("#last-score").textContent = `+${format(e.score)}`, e.score >= state.round?.target && (box3.closest(".scorebox").classList.add("onfire"), sfx("win"), shake(14), sparks(130, 250, 24)), pop(box3, null), await wait(650);
+        if (countUp(box3, e.total - e.score, e.total, format), $("#last-score").textContent = `+${format(e.score)}`, e.score >= state.round?.target) {
+          box3.closest(".scorebox").classList.add("onfire"), sfx("win"), shake(14);
+          let at = box2(box3);
+          sparks(at.x + at.w / 2, at.y + at.h / 2, 24);
+        }
+        pop(box3, null), await wait(650);
       } else e.t === "destroy" ? ($(`[data-card="${e.card}"]`)?.classList.add("destroyed"), await wait(250)) : e.t === "levelUp" ? (pop($(`#jokers [data-uid="${e.uid}"]`), `${HANDS[e.type].name} level up`, "gold"), await wait(350)) : e.t === "note" ? (pop($(`[data-card="${e.card}"]`), e.text, "gold"), await wait(300)) : e.t === "jokerGone" && ($(`#jokers [data-uid="${e.uid}"]`)?.classList.add("destroyed"), await wait(400));
     await wait(450);
   }

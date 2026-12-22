@@ -165,7 +165,7 @@ async function animate(events) {
       const box = $('#score');
       motion.countUp(box, e.total - e.score, e.total, format);
       $('#last-score').textContent = `+${format(e.score)}`;
-      if (e.score >= state.round?.target) { box.closest('.scorebox').classList.add('onfire'); audio.sfx('win'); motion.shake(14); motion.sparks(130, 250, 24); }
+      if (e.score >= state.round?.target) { box.closest('.scorebox').classList.add('onfire'); audio.sfx('win'); motion.shake(14); const at = motion.box(box); motion.sparks(at.x + at.w / 2, at.y + at.h / 2, 24); }
       pop(box, null);
       await wait(650);
     } else if (e.t === 'destroy') {

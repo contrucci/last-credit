@@ -240,3 +240,21 @@ h1 { animation: marquee 2.4s ease-in-out infinite alternate; }
 .calm *, .calm *::before, .calm *::after { animation: none !important; transition: none !important; }
 button.unusable { filter: grayscale(.8) brightness(.7); }
 button.primary.unusable:not(:disabled) { animation: none; }
+/* Sidebar: few, large elements that fill the column. */
+#side > .panel, #side > .stats { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: center; }
+#side > .stats { display: grid; grid-auto-rows: 1fr; }
+.stats div { display: flex; flex-direction: column; justify-content: center; }
+.stats b { font-size: 29px; line-height: 1.1; }
+.round-name { text-align: center; font-size: 24px; }
+#side .boss-line { flex-direction: column; gap: 4px; text-align: center; }
+#side .boss-art img { width: 108px; height: 96px; }
+#side .target { text-align: center; }
+#side .target b { font-size: 34px; }
+#score { font-size: 50px; line-height: 1; }
+#last-score { font-size: 20px; }
+#hand-name { font-size: 19px; }
+.formula { font-size: 36px; line-height: 1.1; }
+#points, #mult { padding: 1px 0; }
+#side { gap: 4px; }
+#side .warn { line-height: 1.1; }
+.fire { height: 76px; }
