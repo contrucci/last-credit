@@ -485,7 +485,8 @@ function titleScreen() {
     h('div', { class: 'seed-row' }, seed, button('New run', () => newRun(seed.value.trim()), { class: resumable ? '' : 'primary' })),
     h('div', { class: 'seed-row' },
       button('Import save', () => { menu = 'import'; render(); }),
-      button('Settings', () => { menu = 'menu'; render(); })));
+      button('Settings', () => { menu = 'menu'; render(); }),
+      button('Fullscreen (F)', fullscreen)));
 }
 
 // ---------------- Overlays ----------------
