@@ -730,3 +730,5 @@ Ricardo approved these with the go-ahead for Phase 1. Where they differ from the
 22. **Names:** "Shared Blueprint" is renamed "Shared Plans". Other Balatro-like names are decided before the final art.
 
 **Gaps filled with starting values** (all tunable): card-pack modifier rates, shop pack mix, consumable sell value 1, New Challenger uses shop rarity odds, bosses do not repeat until all eligible ones have appeared, Manual and Code pack picks are used immediately. The values are in `src/data/config.js`.
+23. **Shop (added after Ricardo's first playtest):** every shop and every reroll offers at least one joker.
+24. **Art in every version (from Ricardo, after the Phase 1 playtest):** each version ships with final art for everything in it. This replaces "placeholder art" in Phase 1 and moves art generation out of Phase 4. One sheet first, his OK on the style, then the rest.

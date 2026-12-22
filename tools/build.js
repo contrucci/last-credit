@@ -1,10 +1,19 @@
 // Bundles everything into one HTML file that opens offline.
 import { build } from 'esbuild';
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { JOKERS } from '../src/data/jokers.js';
 
 const root = new URL('../', import.meta.url);
 const path = (p) => fileURLToPath(new URL(p, root));
+
+// Final card art, inlined so the game stays one offline file. Jokers without art use the drawn stand-in.
+const art = {};
+for (const { id } of JOKERS) {
+  const file = path(`assets/cards/jokers/${id}.webp`);
+  if (existsSync(file)) art[id] = `data:image/webp;base64,${readFileSync(file).toString('base64')}`;
+}
+console.log(`art: ${Object.keys(art).length} of ${JOKERS.length} jokers`);
 
 async function make(file, debug) {
   const js = await build({
@@ -14,7 +23,7 @@ async function make(file, debug) {
     format: 'iife',
     target: 'chrome120',
     charset: 'utf8',
-    define: { DEBUG: String(debug) },
+    define: { DEBUG: String(debug), ART: 'globalThis.LC_ART' },
     minifySyntax: true,
   });
   const css = readFileSync(path('src/ui/style.css'), 'utf8');
@@ -28,6 +37,7 @@ async function make(file, debug) {
 ${css}</style>
 </head>
 <body>
+<script>globalThis.LC_ART=${JSON.stringify(art)};</script>
 <script>
 ${code}</script>
 </body>

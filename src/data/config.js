@@ -23,6 +23,7 @@ export const CONFIG = {
   chainMult: 1.5,
   shop: {
     cards: 2,
+    minJokers: 1, // every shop and reroll offers at least one joker
     packs: 2,
     consumableCost: 3,
     consumableSell: 1,

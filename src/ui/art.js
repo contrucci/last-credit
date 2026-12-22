@@ -12,6 +12,8 @@ export const suitSvg = (suit, cls = '') => `<svg class="suit ${cls}" viewBox="0 
 
 // A small original creature per joker, varied by its id.
 export function jokerArt(def) {
+  /* global ART */
+  if (ART[def.id]) return `<img src="${ART[def.id]}" alt="" draggable="false">`;
   const h = hashSeed(def.id);
   const pickBit = (shift, n) => (h >>> shift) % n;
   const color = FAMILIES[def.fam].color;

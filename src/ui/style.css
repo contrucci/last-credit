@@ -53,7 +53,7 @@ main { position: absolute; left: 260px; right: 0; top: 0; bottom: 0; }
 
 .joker { position: relative; width: 108px; height: 156px; border: 3px solid var(--fam); border-radius: 10px; overflow: hidden; cursor: grab; background: #151233; flex: none; }
 #jokers .joker { position: absolute; top: 6px; }
-.joker svg { width: 100%; height: 100%; display: block; }
+.joker svg, .joker img { width: 100%; height: 100%; display: block; object-fit: cover; pointer-events: none; }
 .joker-name { position: absolute; left: 0; right: 0; bottom: 0; background: #07061ae6; text-align: center; font-size: 16px; font-weight: 600; line-height: 1.05; padding: 3px 2px; }
 .r-rare { box-shadow: 0 0 12px var(--fam); }
 .cable { position: absolute; top: 58px; height: 10px; border-radius: 6px; background: var(--fam); box-shadow: 0 0 10px var(--fam), 0 0 4px #fff inset; z-index: 3; pointer-events: none; }

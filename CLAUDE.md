@@ -34,3 +34,5 @@ A poker roguelike in a haunted 80s arcade. **[DESIGN.md](DESIGN.md) is the appro
 ## Art (section 15)
 
 Codex CLI with its built-in `$imagegen` skill, on Ricardo's ChatGPT login. **Never use a paid API key.** Sheets only; one sheet, then wait for his OK. If a usage limit is hit, stop and tell him.
+
+Every version handed to Ricardo ships with final art for everything in it, not placeholders (his instruction, 22 Dec 2026). The first sheet still needs his OK on the style before more are made.

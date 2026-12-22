@@ -31,6 +31,10 @@ export function fillCards(g) {
   for (let i = 0; i < C.cards; i++) {
     cards.push(shopCard(g, cards.filter((c) => c.kind === 'joker').map((c) => c.id)));
   }
+  if (C.minJokers && !cards.some((c) => c.kind === 'joker')) {
+    const offer = jokerOffer(g, []);
+    if (offer) cards[g.randomInt(cards.length, 'shop')] = offer;
+  }
   g.s.shop.cards = cards;
 }
 

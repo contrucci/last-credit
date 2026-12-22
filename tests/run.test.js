@@ -217,6 +217,19 @@ test('shop: buy, sell, reroll, packs', () => {
   assert.equal(s.roundIndex, 1);
 });
 
+test('every shop and reroll offers a joker', () => {
+  for (let n = 0; n < 60; n++) {
+    const s = setup({ seed: `shop${n}`, target: 1 });
+    play(s, 1);
+    ok(s, { type: 'cashout' });
+    s.tokens = 100;
+    for (let i = 0; i < 4; i++) {
+      assert.ok(s.shop.cards.some((c) => c.kind === 'joker'), `seed shop${n}`);
+      ok(s, { type: 'reroll' });
+    }
+  }
+});
+
 test('joker slots are limited', () => {
   const s = setup({ jokers: ['SHO-02', 'SHO-06', 'SHO-11', 'SHO-13', 'SHO-17'], target: 1 });
   play(s, 1);

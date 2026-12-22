@@ -397,10 +397,10 @@ function shopScreen() {
   const offer = (o, i) => {
     if (!o) return h('div', { class: 'offer sold' }, 'Sold');
     const el = o.kind === 'joker' ? jokerEl(state, { id: o.id, edition: o.edition }, { price: o.price }) : itemEl(o);
-    return h('div', { class: 'offer' }, el, button(`Buy ${o.price} T`, () => doAction({ type: 'buy', index: i }), { class: 'primary', disabled: state.tokens < o.price }));
+    return h('div', { class: 'offer' }, el, button(o.kind === 'joker' ? `Buy joker ${o.price} T` : `Buy ${o.price} T`, () => doAction({ type: 'buy', index: i }), { class: 'primary', disabled: state.tokens < o.price }));
   };
   return h('div', { class: 'shop' },
-    h('div', { class: 'shop-row' }, h('h3', {}, 'For sale'), h('div', { class: 'offers' }, s.cards.map(offer))),
+    h('div', { class: 'shop-row' }, h('h3', {}, 'Jokers and items'), h('div', { class: 'offers' }, s.cards.map(offer))),
     h('div', { class: 'shop-row' }, h('h3', {}, 'Packs'), h('div', { class: 'offers' }, s.packs.map((p, i) => (p
       ? h('div', { class: 'offer' }, packEl(p), button(`Open ${p.price} T`, () => doAction({ type: 'buyPack', index: i }), { class: 'primary', disabled: state.tokens < p.price }))
       : h('div', { class: 'offer sold' }, 'Sold'))))),

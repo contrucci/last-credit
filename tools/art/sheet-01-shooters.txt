@@ -1,0 +1,25 @@
+$imagegen Generate ONE image, portrait 1024x1536, with the built-in image_gen tool. Then copy the generated PNG into the current working directory as sheet-01-shooters.png. Do not use the CLI fallback or any API key. Do not generate more than one image. Use this prompt:
+
+A sprite sheet of 16 different character portraits in an even grid of 4 columns and 4 rows. Each cell is a vertical card illustration that fills the cell edge to edge, with one character centred, seen from the waist up, with a clear silhouette. Every cell is exactly the same size.
+
+Style: painted 1980s arcade cabinet side art, bold airbrushed shapes, strong rim light, deep navy and purple shadows, slightly spooky and funny. Main accent colour: cyan.
+
+All characters are completely original and don't resemble any existing game, film or cartoon character. No text, letters, numbers, logos, card borders or labels.
+
+The characters, left to right and top to bottom:
+1. a nervous round-faced teenage pilot in an oversized flight helmet, giving a shaky salute
+2. three tiny sharp-nosed fliers in black capes with spade-shaped wings, flying in a tight wedge
+3. a lanky romantic gunner with a heart-shaped monocle scope, taking careful aim
+4. a stocky grinning bomber in a leather cap, hugging a fat three-lobed clover-shaped bomb
+5. a sharp-featured jeweller-mechanic with a cutting visor, holding a glowing diamond-shaped crystal
+6. a skeletal radio operator counting rippling energy waves on long bony fingers
+7. a broad two-headed robot with one cannon barrel on each shoulder, both heads arguing
+8. a bug-eyed radar technician with a spinning dish for a hat, pointing at a glowing green screen
+9. a wobbly balloon-like decoy robot with a painted-on smile and patched seams, waving
+10. a huge gentle shield-bearer holding up a curved hexagonal energy barrier
+11. a proud tall squadron leader with a long scarf streaming, one fist raised to signal
+12. a paint-splattered street-artist gunner blasting bright paint from a chunky spray blaster
+13. a manic living missile creature with goggles and stubby arms, looping back on its own smoke trail
+14. a panicking ghostly alarm officer with a spinning red siren for a head
+15. a hooded owl-like night raider in dark armour with two glowing eyes, crouched and sneaking
+16. a muscular ammunition quartermaster draped in ammo belts, hoisting an overfilled crate of shells
