@@ -141,8 +141,8 @@ const LAST_ROWS = {
 };
 const LAST = {
   SHO: ['a dashing ace pilot in a gleaming flight suit with a winged helmet', 'a colossal matronly alien mothership creature with windows and docked little ships', 'a grim bomb-disposal officer cradling a huge glowing bomb', 'Commander Vesper, a stern silver-haired starfleet commander with an eyepatch and high collar, surrounded by gold light'],
-  PLA: ['a mysterious hooded figure peeking through a warp ring in space', 'an explorer unrolling a vast glowing map with tiny islands', 'a queen whose towering crown is a floating castle in clouds', 'Pip, a tiny determined climber with a rope and pick, scaling upward forever, surrounded by gold light'],
-  BRI: ['a layered ghost figure sliding in depth like stacked backdrops', 'a massive blank stone wall-giant with one glowing eye', 'a helmeted wrecker with a hammer smashing through a barrier', 'Krill, a burly shrimp-like vault breaker in heavy armour cracking a vault door, surrounded by gold light'],
+  PLA: ['an explorer unrolling a vast glowing map with tiny islands', 'a queen whose towering crown is a floating castle in clouds', 'a layered figure whose overlapping copies slide in depth like stacked stage scenery, green glow', 'Pip, a tiny determined climber with a rope and pick, scaling upward forever, surrounded by gold light'],
+  BRI: ['a proud little living brick standing completely alone on an empty cleared wall, holding a tiny sword', 'a massive blank stone wall-giant with one glowing eye', 'a helmeted wrecker with a hammer smashing through a barrier', 'Krill, a burly shrimp-like vault breaker in heavy armour cracking a vault door, surrounded by gold light'],
   FIG: ['a serene flawless fighter in a spotless white robe, one hand raised', 'a wind-up tin boxing automaton with a big key in its back, arms spinning in an endless circle of punches', 'a huge muscular boxer with a sparkling glass chin', 'Grandmaster Oru, an ancient long-bearded martial arts master floating cross-legged, surrounded by gold light'],
   RAC: ['a single-minded racer with one giant lap stopwatch, pedal to the floor', 'a driver whose face glows red with a redlining engine behind', 'a translucent phantom racer overtaking their own echo', 'Zola Redshift, a fearless woman racer with streaming red hair and a starry helmet, surrounded by gold light'],
   PUZ: ['a triumphant scholar raising a fully solved glowing cube', 'a faceless figure with a puzzle-piece-shaped hole in their chest holding the piece', 'a tall locksmith holding an ornate skeleton key', 'Professor Quill, an elderly porcupine professor with a feather pen rewriting a floating card, surrounded by gold light'],
@@ -217,7 +217,8 @@ for (const [number, fams] of Object.entries(LAST_ROWS)) {
   const lines = fams.flatMap((f) => LAST[f]);
   SHEETS.push({
     name: `sheet-${String(number).padStart(2, '0')}-rares-${number}`, cols: 4, rows: 4, size: card, pixels: '1024x1536',
-    outputs: fams.flatMap((f) => [17, 18, 19, 20].map((n) => id(f, n))),
+    // Joker numbers in cell order. Puzzlers were drawn as Grand Solution (19) first, Master Key (17) third.
+    outputs: fams.flatMap((f) => (f === 'PUZ' ? [19, 18, 17, 20] : [17, 18, 19, 20]).map((n) => id(f, n))),
     prompt: `${sheet(lines, '4 columns and 4 rows', 'character portraits')} Each character is centred, seen from the waist up, with a clear silhouette. Accent colour by row: ${fams.map((f, i) => `row ${i + 1} ${COLOURS[f]}`).join(', ')}. The fourth character of each row also has gold light.${NO_HEROES}\n\n${ORIGINAL}\n\n${list(lines)}`,
   });
 }
