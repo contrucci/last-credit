@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { SHEETS } from './manifest.js';
+import { UI_SHEETS } from './ui-manifest.js';
 
 const raw = fileURLToPath(new URL('../../assets/raw/', import.meta.url));
 const logs = fileURLToPath(new URL('../../test-output/', import.meta.url));
@@ -12,7 +13,7 @@ const env = { ...process.env };
 delete env.OPENAI_API_KEY;
 delete env.CODEX_API_KEY;
 
-for (const sheet of SHEETS) {
+for (const sheet of [...SHEETS, ...UI_SHEETS]) {
   const file = `${raw}${sheet.name}.png`;
   if (existsSync(file)) continue;
   const prompt = `$imagegen Generate ONE image, ${sheet.pixels}, with the built-in image_gen tool. Then copy the generated PNG into the current working directory as ${sheet.name}.png. Do not use the CLI fallback or any API key. Do not generate more than one image. Use this prompt:\n\n${sheet.prompt}\n`;

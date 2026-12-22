@@ -1,6 +1,6 @@
 import { h, button, format } from './dom.js';
 import { initTooltip, hideTip } from './tooltip.js';
-import { cardEl, jokerEl, itemEl, packEl, money } from './views.js';
+import { cardEl, jokerEl, itemEl, packEl, money, coin } from './views.js';
 import * as audio from './audio.js';
 import { createRun, act, preview, targetFor, rewardFor, canUse } from '../engine/run.js';
 import { serialize, deserialize } from '../engine/save.js';
@@ -9,7 +9,7 @@ import { HANDS, HAND_KEYS } from '../data/hands.js';
 import { BOSS } from '../data/bosses.js';
 import { consumableDef } from '../data/consumables.js';
 import { debugPanel } from './debug.js';
-import { artImg, setBackgrounds } from './art.js';
+import { artImg, icon, setArtVars } from './art.js';
 
 /* global DEBUG */
 const SAVE_KEY = 'last-credit-save';
@@ -260,11 +260,11 @@ function jokerRow() {
       const fam = g.family(joker);
       row.append(h('div', {
         class: `cable${g.hasChain() ? ' chain' : ''}`, 'data-right': joker.uid,
-        style: `--fam:${fam.color};left:${xs[i - 1] + 96}px;width:${Math.max(24, xs[i] - xs[i - 1] - 84)}px`,
+        style: `--cable:var(--cables-${joker.id.split('-')[0]});left:${xs[i - 1] + 96}px;width:${Math.max(24, xs[i] - xs[i - 1] - 84)}px`,
       }));
     }
     if (focus?.uid === joker.uid) {
-      row.append(button(`Sell ${g.sellValue(joker)} T`, () => { focus = null; doAction({ type: 'sellJoker', uid: joker.uid }); },
+      row.append(button([`Sell ${g.sellValue(joker)} `, coin()], () => { focus = null; doAction({ type: 'sellJoker', uid: joker.uid }); },
         { class: 'sell', style: `left:${xs[i] + 4}px` }));
     }
   });
@@ -287,7 +287,7 @@ function consumableRow() {
         button('Use', () => {
           if (doUse(item)) { focus = null; selected = []; render(); }
         }, { class: 'primary', title: reason || null }),
-        button('Sell 1 T', () => { focus = null; doAction({ type: 'sellConsumable', uid: item.uid }); })));
+        button(['Sell 1 ', coin()], () => { focus = null; doAction({ type: 'sellConsumable', uid: item.uid }); })));
     }
     row.append(wrap);
   }
@@ -317,6 +317,7 @@ function sidebar() {
         h('div', { class: 'small' }, boss ? boss.text : `Boss: ${nextBoss.name}. ${nextBoss.text}`)),
       r && state.phase === 'play' ? h('div', { class: 'target' }, 'Target ', h('b', {}, format(r.target))) : null),
     h('div', { class: 'panel scorebox' },
+      h('div', { class: 'fire' }),
       h('div', { class: 'small' }, 'Round score'),
       h('div', { id: 'score' }, format(r ? r.score : 0)),
       h('div', { id: 'last-score', class: 'small' }, '')),
@@ -328,10 +329,10 @@ function sidebar() {
         h('span', { id: 'mult' }, p ? format(p.mult) : '0')),
       p?.blocked ? h('div', { class: 'warn' }, `Will not score: ${p.blocked}`) : null),
     h('div', { class: 'stats' },
-      h('div', {}, 'Hands', h('b', { id: 'hands-left' }, r && state.phase === 'play' ? r.hands : '-')),
-      h('div', {}, 'Discards', h('b', {}, r && state.phase === 'play' ? r.discards : '-')),
-      h('div', {}, 'Tokens', h('b', { class: 'tokens' }, state.tokens)),
-      h('div', {}, 'Stage', h('b', {}, `${state.stage}/8`))),
+      h('div', { html: icon('hand') }, 'Hands', h('b', { id: 'hands-left' }, r && state.phase === 'play' ? r.hands : '-')),
+      h('div', { html: icon('discard') }, 'Discards', h('b', {}, r && state.phase === 'play' ? r.discards : '-')),
+      h('div', { html: icon('token') }, 'Tokens', h('b', { class: 'tokens' }, state.tokens)),
+      h('div', { html: icon('stage') }, 'Stage', h('b', {}, `${state.stage}/8`))),
     h('div', { class: 'side-buttons' },
       button('Run info', () => { if (!busy) { menu = 'info'; render(); } }),
       button('Menu', () => { if (!busy) { menu = 'menu'; render(); } })),
@@ -351,6 +352,7 @@ function playArea() {
   });
   const fiveLanes = r.boss === 'fiveLanes' && selected.length < Math.min(5, r.hand.length);
   return [
+    h('div', { class: 'table' }),
     h('div', { id: 'played' }),
     hand,
     h('div', { class: 'actions' },
@@ -377,7 +379,7 @@ function selectScreen() {
         boss ? h('div', { class: 'boss-art big', html: artImg(`bosses/${boss.id}`) }) : null,
         h('div', { class: 'small' }, boss ? boss.text : 'No special rule'),
         h('div', { class: 'target' }, 'Target ', h('b', {}, format(targetFor(state, i)))),
-        h('div', { class: 'small' }, `Reward ${reward} T`),
+        h('div', { class: 'small' }, `Reward ${reward} `, coin()),
         current ? button('Play (Enter)', startRound, { class: 'primary' })
           : h('div', { class: 'small' }, i < state.roundIndex ? 'Cleared' : 'Coming up'));
     })));
@@ -401,15 +403,15 @@ function shopScreen() {
   const offer = (o, i) => {
     if (!o) return h('div', { class: 'offer sold' }, 'Sold');
     const el = o.kind === 'joker' ? jokerEl(state, { id: o.id, edition: o.edition }, { price: o.price }) : itemEl(o);
-    return h('div', { class: 'offer' }, el, button(o.kind === 'joker' ? `Buy joker ${o.price} T` : `Buy ${o.price} T`, () => doAction({ type: 'buy', index: i }), { class: 'primary', disabled: state.tokens < o.price }));
+    return h('div', { class: 'offer' }, el, button([o.kind === 'joker' ? `Buy joker ${o.price} ` : `Buy ${o.price} `, coin()], () => doAction({ type: 'buy', index: i }), { class: 'primary', disabled: state.tokens < o.price }));
   };
   return h('div', { class: 'shop' },
     h('div', { class: 'shop-row' }, h('h3', {}, 'Jokers and items'), h('div', { class: 'offers' }, s.cards.map(offer))),
     h('div', { class: 'shop-row' }, h('h3', {}, 'Packs'), h('div', { class: 'offers' }, s.packs.map((p, i) => (p
-      ? h('div', { class: 'offer' }, packEl(p), button(`Open ${p.price} T`, () => doAction({ type: 'buyPack', index: i }), { class: 'primary', disabled: state.tokens < p.price }))
+      ? h('div', { class: 'offer' }, packEl(p), button([`Open ${p.price} `, coin()], () => doAction({ type: 'buyPack', index: i }), { class: 'primary', disabled: state.tokens < p.price }))
       : h('div', { class: 'offer sold' }, 'Sold'))))),
     h('div', { class: 'shop-buttons' },
-      button(freeReroll ? 'Reroll free' : `Reroll ${s.rerollCost} T`, () => doAction({ type: 'reroll' }, 'card'), { disabled: !freeReroll && state.tokens < s.rerollCost }),
+      button(freeReroll ? 'Reroll free' : [`Reroll ${s.rerollCost} `, coin()], () => doAction({ type: 'reroll' }, 'card'), { disabled: !freeReroll && state.tokens < s.rerollCost }),
       button('Next round (Enter)', nextRound, { class: 'primary' })));
 }
 const nextRound = () => { focus = null; doAction({ type: 'nextRound' }, 'card'); };
@@ -521,7 +523,7 @@ function overlay() {
       slider('Sound effects', 'sfx'),
       slider('Music', 'music'),
       h('div', { class: 'line' }, h('span', {}, 'Scoring speed'), h('span', {}, [1, 2, 4].map((v) => button(`x${v}`, () => { settings.speed = v; saveSettings(); render(); }, { class: settings.speed === v ? 'on' : '' })))),
-      check('CRT scanlines and curve', 'crt'),
+      check('CRT screen frame', 'crt'),
       check('Reduced motion', 'reducedMotion'),
       check('Four-colour suits', 'fourColour'),
       h('div', { class: 'seed-row' },
@@ -599,7 +601,7 @@ function start() {
   window.addEventListener('keydown', onKey);
   window.addEventListener('pointerdown', () => audio.unlock());
   window.addEventListener('keydown', () => audio.unlock());
-  setBackgrounds();
+  setArtVars();
   saveSettings();
   fit();
   render();

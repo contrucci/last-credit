@@ -1,6 +1,6 @@
 // Cards, jokers, consumables and their tooltips.
 import { h, format } from './dom.js';
-import { jokerArt, suitSvg, artImg } from './art.js';
+import { artImg, suitIcon, icon } from './art.js';
 import { JOKER } from '../data/jokers.js';
 import { FAMILIES } from '../data/families.js';
 import { consumableDef } from '../data/consumables.js';
@@ -48,11 +48,12 @@ export function cardEl(card, { faceDown = false, selected = false } = {}) {
     'data-card': card.id,
     'aria-label': scrap ? 'Scrap card' : `${RANK(card.rank)} of ${SUIT_NAME[card.suit]}`,
   });
+  const middle = card.rank > 10 ? `<i class="court" style="background-image:var(--courts-${card.suit}${card.rank})"></i>` : suitIcon(card.suit, 'big');
   el.innerHTML = scrap
     ? '<div class="scrap-mark">SCRAP</div>'
-    : `<div class="corner"><span>${RANK(card.rank)}</span>${suitSvg(card.suit)}</div>${suitSvg(card.suit, 'big')}`;
+    : `<div class="corner"><span>${RANK(card.rank)}</span>${suitIcon(card.suit)}</div>${middle}`;
   if (card.enh && !scrap) el.append(h('div', { class: 'enh-label' }, ENH[card.enh][0]));
-  if (card.sticker) el.append(h('div', { class: `sticker st-${card.sticker}` }, STICKER[card.sticker][0]));
+  if (card.sticker) el.append(h('div', { class: `sticker st-${card.sticker}`, role: 'img', 'aria-label': `${STICKER[card.sticker][0]} sticker` }));
   return tip(el, cardTip(card));
 }
 
@@ -80,17 +81,17 @@ export function jokerEl(state, joker, options) {
   const def = JOKER[joker.id];
   const el = h('div', {
     class: ['joker', `r-${def.rarity}`, joker.edition && `ed-${joker.edition}`].filter(Boolean).join(' '),
-    'data-uid': joker.uid, 'data-id': joker.id, style: `--fam:${FAMILIES[def.fam].color}`,
+    'data-uid': joker.uid, 'data-id': joker.id, style: `--fam:${FAMILIES[def.fam].color};--frame:var(--frames-${def.fam})`,
   });
-  el.innerHTML = jokerArt(def);
+  el.innerHTML = artImg(`jokers/${def.id}`);
   el.append(h('div', { class: 'joker-name' }, def.name));
   return tip(el, jokerTip(state, joker, options));
 }
 
 export function itemEl(item) {
   const def = consumableDef(item);
-  const picture = item.kind === 'cheat' ? artImg(`items/${item.id}`) : '';
-  const el = h('div', { class: `item ${item.kind}${picture ? ' art' : ''}`, 'data-uid': item.uid, html: picture });
+  const el = h('div', { class: `item ${item.kind}`, 'data-uid': item.uid, html: item.kind === 'cheat' ? artImg(`items/${item.id}`) : '' });
+  if (item.kind === 'manual') el.style.setProperty('--picture', `var(--manuals-${item.id})`);
   el.append(
     h('div', { class: 'item-kind' }, item.kind === 'manual' ? 'Manual' : 'Cheat Code'),
     h('div', { class: 'item-name' }, def.name.replace(' Manual', '')));
@@ -102,10 +103,10 @@ export function packEl(pack) {
   const sizes = { normal: '', jumbo: 'Jumbo ', mega: 'Mega ' };
   const label = { normal: 'Pack', jumbo: 'Jumbo pack', mega: 'Mega pack' };
   const count = (pack.type === 'joker' ? 2 : 3) + (pack.size === 'normal' ? 0 : 2);
-  const picture = artImg(`packs/${pack.type}`);
-  const el = h('div', { class: `pack p-${pack.type}${picture ? ' art' : ''}`, html: picture });
+  const el = h('div', { class: `pack p-${pack.type}`, html: artImg(`packs/${pack.type}`) });
   el.append(h('div', { class: 'item-kind' }, label[pack.size]), h('div', { class: 'item-name' }, names[pack.type]));
   return tip(el, () => [h('div', { class: 'tip-title' }, `${sizes[pack.size]}${names[pack.type]} pack`), h('div', {}, `Choose ${pack.size === 'mega' ? 2 : 1} of ${count}`)]);
 }
 
-export const money = (n) => h('span', { class: 'tokens' }, `${format(n)} T`);
+export const coin = () => h('span', { html: icon('token', 'Tokens') });
+export const money = (n) => h('span', { class: 'tokens' }, format(n), ' ', coin());

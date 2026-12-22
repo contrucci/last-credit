@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { JOKERS } from '../src/data/jokers.js';
 import { BOSSES } from '../src/data/bosses.js';
 import { CHEATS } from '../src/data/consumables.js';
+import { UI_SHEETS } from './art/ui-manifest.js';
 
 const root = new URL('../', import.meta.url);
 const path = (p) => fileURLToPath(new URL(p, root));
@@ -15,7 +16,8 @@ const wanted = [
   ...BOSSES.map((x) => `bosses/${x.id}`),
   ...Object.keys(CHEATS).map((id) => `items/${id}`),
   ...['card', 'code', 'manual', 'joker'].map((t) => `packs/${t}`),
-  ...['title', 'play', 'shop'].map((n) => `backgrounds/${n}`),
+  ...['title', 'play', 'shop', 'veil'].map((n) => `backgrounds/${n}`),
+  ...UI_SHEETS.flatMap((s) => s.outputs).filter((key) => !key.includes('/unused')),
 ];
 const art = {};
 const missing = [];
