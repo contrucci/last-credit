@@ -332,7 +332,7 @@ function sidebar() {
       h('div', { class: 'round-name' }, boss ? boss.name : state.phase === 'shop' || state.phase === 'pack' ? 'Shop' : names[state.roundIndex]),
       h('div', { class: 'boss-line' },
         h('div', { class: 'boss-art', html: artImg(`bosses/${(boss || nextBoss).id}`) }),
-        h('div', { class: 'small' }, boss ? boss.text : `Boss: ${nextBoss.name}. ${nextBoss.text}`)),
+        h('div', { class: 'small' }, boss ? boss.text : `Next boss: ${nextBoss.name}. ${nextBoss.text}`)),
       r && state.phase === 'play' ? h('div', { class: 'target' }, 'Target ', h('b', {}, format(r.target))) : null),
     h('div', { class: 'panel scorebox' },
       h('div', { class: 'fire' }),
