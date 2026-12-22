@@ -1,0 +1,2134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Last Credit</title>
+<style>
+/* Designed on a 1366x768 stage and scaled to the window, so 16px is the smallest text. */
+:root { --navy: #0d0b24; --panel: #1a1640; --purple: #3a2b6e; --amber: #ffb547; --ink: #f4f1ff; --dim: #b4aedd; --red: #ff5d6c; --blue: #54b6ff; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #05040f; color: var(--ink); font: 16px/1.3 "Segoe UI", system-ui, sans-serif; user-select: none; }
+#stage { position: absolute; left: 50%; top: 50%; width: 1366px; height: 768px; transform-origin: center; overflow: hidden;
+  background: radial-gradient(ellipse at 60% 40%, #2a1f5c 0%, var(--navy) 65%, #07061a 100%); }
+#screen { position: absolute; inset: 0; }
+h1, h2, h3 { margin: 0; font-family: "Bahnschrift", "Segoe UI", sans-serif; letter-spacing: 1px; }
+h1 { font-size: 96px; color: var(--amber); text-shadow: 0 0 24px #ff8a1f, 6px 6px 0 var(--purple); }
+h2 { font-size: 32px; color: var(--amber); }
+h3 { font-size: 22px; }
+button { font: inherit; font-weight: 600; color: var(--ink); background: var(--purple); border: 2px solid #6a55b8; border-radius: 8px; padding: 8px 16px; cursor: pointer; }
+button:hover:not(:disabled) { filter: brightness(1.3); }
+button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+button:disabled { opacity: .4; cursor: default; }
+button.primary { background: #b8641a; border-color: var(--amber); }
+button.danger { background: #7a2440; border-color: var(--red); }
+button.on { background: var(--amber); color: #201400; border-color: #fff; }
+input, textarea, select { font: inherit; color: var(--ink); background: #0b0920; border: 2px solid var(--purple); border-radius: 8px; padding: 6px 10px; }
+.panel { background: var(--panel); border: 2px solid var(--purple); border-radius: 12px; padding: 10px 12px; }
+.small { font-size: 16px; color: var(--dim); }
+.warn { color: var(--red); font-weight: 600; }
+.tokens { color: var(--amber); font-weight: 700; }
+
+/* Sidebar */
+#side { position: absolute; left: 0; top: 0; bottom: 0; width: 260px; padding: 10px; display: flex; flex-direction: column; gap: 8px; background: #0a0820cc; border-right: 2px solid var(--purple); }
+.round-name { font: 700 24px "Bahnschrift", sans-serif; color: var(--amber); }
+.panel.boss { border-color: var(--red); box-shadow: 0 0 14px #ff5d6c66 inset; }
+.target b { font-size: 30px; color: var(--red); }
+.scorebox { text-align: center; }
+#score { font: 700 40px "Bahnschrift", sans-serif; }
+#last-score { min-height: 20px; color: var(--amber); }
+.scorebox.onfire { border-color: #ff8a1f; animation: fire .35s infinite alternate; background: linear-gradient(0deg, #ff5a1f88, #ffb54722 60%, var(--panel)); }
+@keyframes fire { from { box-shadow: 0 0 12px #ff5a1f, 0 -6px 22px #ffb547; } to { box-shadow: 0 0 20px #ffb547, 0 -12px 36px #ff5a1f; } }
+#hand-name { text-align: center; font-weight: 700; min-height: 21px; white-space: pre; }
+.formula { display: flex; gap: 8px; align-items: center; justify-content: center; font: 700 28px "Bahnschrift", sans-serif; }
+#points, #mult { flex: 1; text-align: center; border-radius: 8px; padding: 4px 0; background: #14508a; }
+#mult { background: #8a1f3c; }
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.stats div { background: var(--panel); border-radius: 8px; padding: 4px 8px; text-align: center; color: var(--dim); }
+.stats b { display: block; font-size: 26px; color: var(--ink); }
+.stats b.tokens { color: var(--amber); }
+.side-buttons { display: flex; gap: 8px; margin-top: auto; }
+.side-buttons button { flex: 1; }
+
+/* Main area */
+main { position: absolute; left: 260px; right: 0; top: 0; bottom: 0; }
+.top { position: absolute; left: 0; right: 0; top: 0; height: 206px; }
+#jokers { position: absolute; left: 12px; top: 10px; width: 860px; height: 186px; border-radius: 12px; background: #00000040; }
+#consumables { position: absolute; right: 10px; top: 10px; width: 216px; height: 186px; border-radius: 12px; background: #00000040; display: flex; gap: 8px; justify-content: center; padding-top: 6px; }
+.slots { position: absolute; right: 8px; bottom: 2px; color: var(--dim); }
+.empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--dim); }
+
+.joker { position: relative; width: 108px; height: 156px; border: 3px solid var(--fam); border-radius: 10px; overflow: hidden; cursor: grab; background: #151233; flex: none; }
+#jokers .joker { position: absolute; top: 6px; }
+.joker svg { width: 100%; height: 100%; display: block; }
+.joker-name { position: absolute; left: 0; right: 0; bottom: 0; background: #07061ae6; text-align: center; font-size: 16px; font-weight: 600; line-height: 1.05; padding: 3px 2px; }
+.r-rare { box-shadow: 0 0 12px var(--fam); }
+.cable { position: absolute; top: 58px; height: 10px; border-radius: 6px; background: var(--fam); box-shadow: 0 0 10px var(--fam), 0 0 4px #fff inset; z-index: 3; pointer-events: none; }
+.cable.chain { height: 16px; top: 55px; }
+.cable.pulse { animation: pulse .5s; }
+@keyframes pulse { 50% { transform: scaleY(2.4); filter: brightness(1.8); } }
+.sell { position: absolute; bottom: 0; width: 100px; z-index: 6; padding: 2px; }
+
+.item, .pack { width: 96px; height: 140px; border-radius: 10px; border: 3px solid #35d0a0; background: linear-gradient(160deg, #10463f, #0b1f2a); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 6px; cursor: pointer; flex: none; }
+.item.manual { border-color: var(--blue); background: linear-gradient(160deg, #173a66, #0d1830); }
+.pack { border-color: var(--amber); background: linear-gradient(160deg, #6b3a14, #2a1230); height: 156px; width: 108px; cursor: default; }
+.item-kind { color: var(--dim); font-size: 16px; }
+.item-name { font-weight: 700; font-size: 17px; }
+.item-wrap { position: relative; }
+.item-buttons { position: absolute; top: 76px; left: -2px; width: 100px; display: flex; flex-direction: column; gap: 4px; z-index: 6; }
+.item-buttons button { padding: 3px; }
+
+/* Cards */
+.card { position: relative; width: 116px; height: 170px; border-radius: 10px; background: #fbf8ef; color: #17142b; border: 2px solid #1b1838; box-shadow: 0 6px 12px #0008; cursor: pointer; flex: none; transition: top .12s; }
+.card .corner { position: absolute; left: 8px; top: 4px; display: flex; flex-direction: column; align-items: center; font: 700 34px/1 "Bahnschrift", sans-serif; }
+.card .suit { width: 26px; height: 26px; }
+.card .suit.big { position: absolute; right: 10px; bottom: 20px; width: 62px; height: 62px; }
+.card.s-S { color: #17142b; } .card.s-H { color: #d4163c; } .card.s-C { color: #17142b; } .card.s-D { color: #d4163c; }
+.four-colour .card.s-C { color: #12774a; } .four-colour .card.s-D { color: #1d62d8; }
+.card.enh-plated { background: #cfe0ff; } .card.enh-charged { background: #ffd9df; } .card.enh-wild { background: linear-gradient(135deg, #ffe0e0, #fff4c2, #d5ffd9, #d5e8ff); }
+.card.enh-glass { background: linear-gradient(135deg, #e8fbffcc, #9fdcefcc 45%, #fff 50%, #bfe9f5cc); }
+.card.enh-steel { background: linear-gradient(135deg, #d9dde3, #9aa3ae 50%, #e4e8ed); } .card.enh-gold { background: #ffe08a; }
+.card.enh-lucky { background: #dcf7cf; } .card.enh-scrap { background: repeating-linear-gradient(45deg, #7a6a5a, #7a6a5a 10px, #6a5a4c 10px 20px); color: #fff; }
+.scrap-mark { position: absolute; inset: 0; display: grid; place-items: center; font: 700 24px "Bahnschrift", sans-serif; }
+.enh-label { position: absolute; bottom: 2px; left: 0; right: 0; text-align: center; font-size: 16px; font-weight: 700; color: #17142b; }
+.sticker { position: absolute; right: -4px; top: 6px; font-size: 16px; font-weight: 700; padding: 0 6px; border-radius: 10px; background: var(--amber); color: #201400; border: 2px solid #201400; }
+.ed-neon { box-shadow: 0 0 0 3px #ff3df0, 0 0 16px #ff3df0; }
+.ed-holo { box-shadow: 0 0 0 3px #35f4ff, 0 0 16px #35f4ff; }
+.ed-chrome { box-shadow: 0 0 0 3px #fff, 0 0 16px #ffe9b0; }
+.ed-phantom { opacity: .75; }
+.card.disabled { filter: grayscale(1) brightness(.55); }
+.card.disabled::after { content: "✕"; position: absolute; inset: 0; display: grid; place-items: center; font-size: 72px; color: var(--red); }
+.card.back { background: repeating-linear-gradient(45deg, #3a2b6e, #3a2b6e 8px, #241b4d 8px 16px); border-color: var(--amber); }
+
+#played { position: absolute; left: 12px; right: 10px; top: 214px; height: 190px; display: flex; gap: 12px; justify-content: center; align-items: center; }
+#played .card.scoring { transform: translateY(-14px); box-shadow: 0 0 14px var(--amber); }
+#hand { position: absolute; left: 12px; width: 940px; top: 428px; height: 230px; }
+#hand .card { position: absolute; top: 34px; }
+#hand .card.selected { top: 4px; box-shadow: 0 0 0 3px var(--amber), 0 8px 14px #000a; }
+.dragging { z-index: 20; cursor: grabbing; transition: none !important; }
+.actions { position: absolute; left: 12px; width: 940px; bottom: 26px; display: flex; gap: 40px; justify-content: center; align-items: center; }
+.actions > button { min-width: 180px; font-size: 20px; padding: 12px; }
+.sorts { display: flex; gap: 8px; align-items: center; color: var(--dim); }
+.pile { position: absolute; right: 16px; top: 462px; text-align: center; color: var(--dim); }
+.pile .card { width: 100px; height: 146px; cursor: default; margin-bottom: 6px; }
+
+/* Other screens */
+.center { position: absolute; left: 0; right: 0; top: 214px; bottom: 0; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.rounds { display: flex; gap: 24px; }
+.round-card { width: 290px; min-height: 250px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; padding: 20px; border-radius: 14px; background: var(--panel); border: 2px solid var(--purple); opacity: .6; }
+.round-card.current { opacity: 1; border-color: var(--amber); box-shadow: 0 0 20px #ffb54755; }
+.round-card.boss h3 { color: var(--red); }
+.cashout { width: 460px; display: flex; flex-direction: column; gap: 8px; text-align: center; padding: 20px; }
+.line { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.line.total { border-top: 2px solid var(--purple); padding-top: 8px; font-size: 22px; }
+.shop { position: absolute; left: 24px; right: 24px; top: 214px; bottom: 14px; display: flex; flex-direction: column; gap: 10px; }
+.shop-row h3 { margin-bottom: 6px; color: var(--amber); }
+.offers { display: flex; gap: 30px; justify-content: center; }
+.offer { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 130px; min-height: 196px; }
+.offer .item { height: 156px; width: 108px; }
+.offer .item, .offer .joker { cursor: default; }
+.offer.sold { justify-content: center; color: var(--dim); }
+.option-text { width: 170px; text-align: center; font-size: 16px; color: var(--dim); }
+.shop-buttons { display: flex; gap: 24px; justify-content: center; margin-top: auto; }
+.shop-buttons button { min-width: 210px; font-size: 20px; }
+.pack-hand { text-align: center; }
+.pack-hand .row { display: flex; justify-content: center; gap: 6px; padding-top: 18px; }
+.pack-hand .card { width: 92px; height: 136px; }
+.pack-hand .card .suit.big { width: 46px; height: 46px; }
+.pack-hand .card.selected { transform: translateY(-14px); box-shadow: 0 0 0 3px var(--amber); }
+.title { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
+.title p { font-size: 22px; color: var(--dim); margin: 0 0 20px; }
+.seed-row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+/* Overlays */
+.overlay { position: absolute; inset: 0; background: #05040fcc; display: grid; place-items: center; z-index: 30; }
+.dialog { width: 620px; max-height: 730px; overflow: auto; display: flex; flex-direction: column; gap: 10px; padding: 20px; }
+table { border-collapse: collapse; width: 100%; }
+td, th { padding: 1px 8px; text-align: right; } td:first-child, th:first-child { text-align: left; }
+th { color: var(--amber); }
+#tooltip { position: absolute; z-index: 50; max-width: 300px; background: #0b0920f5; border: 2px solid var(--amber); border-radius: 10px; padding: 8px 12px; pointer-events: none; }
+.tip-title { font-weight: 700; font-size: 19px; }
+.tip-sub { color: var(--dim); }
+.tip-rarity { text-transform: capitalize; }
+.tip-value, .tip-mod { color: var(--amber); }
+.tip-link { color: var(--dim); margin-top: 4px; }
+.tip-bad { color: var(--red); }
+#toast { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); background: #2a1030; border: 2px solid var(--red); border-radius: 8px; padding: 6px 16px; opacity: 0; pointer-events: none; z-index: 40; transition: opacity .2s; }
+#toast.show { opacity: 1; }
+#debug { position: absolute; right: 8px; top: 210px; z-index: 45; display: flex; flex-direction: column; gap: 6px; width: 240px; }
+
+/* Motion and effects */
+.pop { animation: pop .28s; }
+@keyframes pop { 40% { scale: 1.14; translate: 0 -10px; } }
+.float { position: absolute; transform: translate(-50%, -60%); font: 700 24px "Bahnschrift", sans-serif; white-space: nowrap; pointer-events: none; z-index: 25; text-shadow: 0 2px 4px #000, 0 0 8px #000; animation: rise .85s forwards; }
+.float.points { color: var(--blue); } .float.mult { color: var(--red); } .float.xmult { color: #ff9ad0; font-size: 28px; } .float.gold { color: var(--amber); } .float.bad { color: var(--dim); }
+@keyframes rise { to { margin-top: -34px; opacity: 0; } }
+.destroyed { transition: opacity .25s, scale .25s; opacity: 0; scale: .4; }
+.crt-layer { position: absolute; inset: 0; pointer-events: none; z-index: 60; display: none; }
+.crt .crt-layer { display: block; border-radius: 22px;
+  background: repeating-linear-gradient(0deg, #0000 0 2px, #0000002e 2px 3px);
+  box-shadow: 0 0 90px 24px #000b inset; }
+.calm .pop, .calm .cable.pulse, .calm .scorebox.onfire { animation: none; }
+.calm .float { animation: none; }
+.calm .card { transition: none; }
+</style>
+</head>
+<body>
+<script>
+(() => {
+  // src/ui/dom.js
+  function h(tag, attrs = {}, ...children) {
+    let el = document.createElement(tag);
+    for (let [key, value] of Object.entries(attrs || {}))
+      value == null || value === !1 || (key === "class" ? el.className = value : key === "html" ? el.innerHTML = value : key === "style" ? el.style.cssText = value : key.startsWith("on") ? el.addEventListener(key.slice(2), value) : el.setAttribute(key, value === !0 ? "" : value));
+    for (let child of children.flat())
+      child == null || child === !1 || el.append(child.nodeType ? child : document.createTextNode(String(child)));
+    return el;
+  }
+  var button = (label, onclick, attrs = {}) => h("button", { type: "button", onclick, ...attrs }, label);
+  function format(n) {
+    return Math.abs(n) >= 1e12 ? n.toExponential(2).replace("e+", "e") : (Math.round(n * 10) / 10).toLocaleString("en-US");
+  }
+
+  // src/ui/tooltip.js
+  var box = null, stage = null, scaleOf = () => 1;
+  function initTooltip(root, getScale) {
+    stage = root, scaleOf = getScale, box = h("div", { id: "tooltip", role: "tooltip" }), box.hidden = !0, stage.append(box);
+  }
+  var hideTip = () => {
+    box && (box.hidden = !0);
+  };
+  function tip(el, content) {
+    return el.addEventListener("pointerenter", (event) => {
+      if (event.buttons) return;
+      box.replaceChildren(...content().filter(Boolean)), box.hidden = !1;
+      let s = scaleOf(), root = stage.getBoundingClientRect(), r = el.getBoundingClientRect(), W = root.width / s, H = root.height / s, x = (r.left - root.left) / s + r.width / s / 2 - box.offsetWidth / 2, y = (r.top - root.top) / s - box.offsetHeight - 10;
+      y < 8 && (y = (r.bottom - root.top) / s + 10), x = Math.max(8, Math.min(W - box.offsetWidth - 8, x)), y = Math.max(8, Math.min(H - box.offsetHeight - 8, y)), box.style.left = `${x}px`, box.style.top = `${y}px`;
+    }), el.addEventListener("pointerleave", hideTip), el.addEventListener("pointerdown", hideTip), el;
+  }
+
+  // src/data/families.js
+  var FAMILIES = {
+    SHO: {
+      name: "Shooters",
+      color: "#2ee6f6",
+      text: "+4 Mult if all scoring cards share a suit",
+      link: (x) => x.hand.sameSuit ? { mult: 4 } : null
+    },
+    PLA: {
+      name: "Platformers",
+      color: "#53e06b",
+      text: "+30 Points if the hand contains a Straight",
+      link: (x) => x.hand.contains.straight ? { points: 30 } : null
+    },
+    BRI: {
+      name: "Brick Breakers",
+      color: "#ff9a3c",
+      text: "+1 Mult per 4 cards below starting deck size",
+      link: (x) => x.below() >= 4 ? { mult: Math.floor(x.below() / 4) } : null
+    },
+    FIG: {
+      name: "Fighters",
+      color: "#ff4d5e",
+      text: "+3 Mult if the hand type matches your previous hand this round",
+      link: (x) => x.repeatsPrevious() ? { mult: 3 } : null
+    },
+    RAC: {
+      name: "Racers",
+      color: "#ffe14a",
+      text: "+2 Mult per discard remaining",
+      link: (x) => x.discardsLeft() > 0 ? { mult: 2 * x.discardsLeft() } : null
+    },
+    PUZ: {
+      name: "Puzzlers",
+      color: "#b97bff",
+      text: "+3 Mult if 4 or more cards score",
+      link: (x) => x.hand.scoring.length >= 4 ? { mult: 3 } : null
+    },
+    DUN: {
+      name: "Dungeon Crawlers",
+      color: "#e0ac2b",
+      text: "1 Token at the end of the round",
+      linkRoundEnd: () => 1
+    },
+    PIN: {
+      name: "Pinball",
+      color: "#c9d3e0",
+      text: "1 in 4 chance of +12 Mult",
+      link: (x) => x.roll(1, 4) ? { mult: 12 } : null
+    }
+  };
+
+  // src/engine/rng.js
+  var STREAMS = ["deck", "shop", "chance", "boss"];
+  function hashSeed(text) {
+    let h2 = 2166136261;
+    for (let i = 0; i < text.length; i++) h2 = Math.imul(h2 ^ text.charCodeAt(i), 16777619);
+    return h2 >>> 0;
+  }
+  function makeStreams(seed) {
+    return Object.fromEntries(STREAMS.map((s) => [s, hashSeed(`${seed}:${s}`)]));
+  }
+  function random(streams, name) {
+    let a = streams[name] = streams[name] + 1831565813 >>> 0, t = Math.imul(a ^ a >>> 15, 1 | a);
+    return t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t, ((t ^ t >>> 14) >>> 0) / 4294967296;
+  }
+  var randomInt = (streams, name, n) => Math.floor(random(streams, name) * n), pick = (streams, name, list) => list[randomInt(streams, name, list.length)];
+  function shuffle(streams, name, list) {
+    for (let i = list.length - 1; i > 0; i--) {
+      let j = randomInt(streams, name, i + 1);
+      [list[i], list[j]] = [list[j], list[i]];
+    }
+    return list;
+  }
+  function weighted(streams, name, weights) {
+    let entries = Object.entries(weights).filter(([, w]) => w > 0), r = random(streams, name) * entries.reduce((t, [, w]) => t + w, 0);
+    for (let [key, w] of entries)
+      if (r -= w, r < 0) return key;
+    return entries[entries.length - 1][0];
+  }
+
+  // src/ui/art.js
+  var SUIT_PATH = {
+    S: "M50 4C50 4 8 40 8 62c0 15 11 23 22 23 8 0 13-4 16-8-1 9-5 16-12 19h32c-7-3-11-10-12-19 3 4 8 8 16 8 11 0 22-8 22-23C92 40 50 4 50 4z",
+    H: "M50 94C50 94 6 62 6 32 6 17 17 7 29 7c10 0 18 6 21 14 3-8 11-14 21-14 12 0 23 10 23 25 0 30-44 62-44 62z",
+    D: "M50 3 88 50 50 97 12 50z",
+    C: "M50 6a20 20 0 0 1 17 30 20 20 0 1 1-12 37c1 11 5 20 12 23H33c7-3 11-12 12-23a20 20 0 1 1-12-37A20 20 0 0 1 50 6z"
+  }, suitSvg = (suit, cls = "") => `<svg class="suit ${cls}" viewBox="0 0 100 100" aria-hidden="true"><path d="${SUIT_PATH[suit]}" fill="currentColor"/></svg>`;
+  function jokerArt(def) {
+    let h2 = hashSeed(def.id), pickBit = (shift, n) => (h2 >>> shift) % n, color = FAMILIES[def.fam].color, head = [
+      '<circle cx="50" cy="52" r="23"/>',
+      '<rect x="27" y="30" width="46" height="42" rx="9"/>',
+      '<path d="M50 24 76 72H24z"/>',
+      '<path d="M28 42q22-34 44 0v26q-22 14-44 0z"/>'
+    ][pickBit(0, 4)], body = [
+      '<path d="M18 130q4-52 32-52t32 52z"/>',
+      '<path d="M28 130V92l22-14 22 14v38z"/>',
+      '<path d="M12 130 34 82h32l22 48z"/>'
+    ][pickBit(3, 3)], extra = [
+      '<path d="M32 34 22 12l20 16zM68 34l10-22-20 16z"/>',
+      '<path d="M48 30V10h4v20z"/><circle cx="50" cy="9" r="6"/>',
+      '<path d="M22 46h56v-6H22zM34 40l4-18h24l4 18z"/>',
+      '<circle cx="24" cy="50" r="8"/><circle cx="76" cy="50" r="8"/>',
+      ""
+    ][pickBit(6, 5)], eyes = [
+      '<circle cx="41" cy="51" r="5"/><circle cx="59" cy="51" r="5"/>',
+      '<rect x="35" y="47" width="30" height="7" rx="3"/>',
+      '<circle cx="50" cy="51" r="8"/>',
+      '<path d="m34 46 13 6-13 3zM66 46l-13 6 13 3z"/>'
+    ][pickBit(9, 4)], stars = Array.from({ length: 6 }, (_, i) => {
+      let v = hashSeed(`${def.id}${i}`);
+      return `<circle cx="${v % 100}" cy="${(v >>> 8) % 70}" r="${1 + (v >>> 16) % 2}" fill="#fff" opacity=".35"/>`;
+    }).join("");
+    return `<svg viewBox="0 0 100 130" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <rect width="100" height="130" fill="#151233"/>
+    <circle cx="50" cy="55" r="42" fill="${color}" opacity=".22"/>${stars}
+    <g fill="${color}">${body}${extra}${head}</g>
+    <g fill="#151233">${eyes}</g>
+  </svg>`;
+  }
+
+  // src/data/jokers.js
+  var faces = (c) => c.enh !== "scrap" && c.rank >= 11 && c.rank <= 13, xm = (n) => `x${Math.round(n * 100) / 100} Mult`, JOKERS = [
+    // ---------------- Shooters ----------------
+    {
+      id: "SHO-02",
+      name: "Spade Squadron",
+      text: "Each scored Spade gives +3 Mult",
+      scored: (x) => x.hasSuit(x.card, "S") ? { mult: 3 } : null
+    },
+    {
+      id: "SHO-06",
+      name: "Wave Counter",
+      text: "+12 Mult if the hand contains a Flush",
+      main: (x) => x.hand.contains.flush ? { mult: 12 } : null
+    },
+    {
+      id: "SHO-11",
+      name: "Formation Leader",
+      text: "Gains +2 Mult when you play a Flush",
+      init: () => ({ mult: 0 }),
+      value: (d) => `+${d.mult} Mult`,
+      main: (x) => x.data.mult ? { mult: x.data.mult } : null,
+      grow: (x) => {
+        x.hand.contains.flush && (x.data.mult += 2);
+      }
+    },
+    {
+      id: "SHO-13",
+      name: "Homing Missile",
+      text: "Retriggers the first scored card of the lead suit. Twice if the hand contains a Flush",
+      retrigger: (x) => x.card === x.hand.firstLead ? x.hand.contains.flush ? 2 : 1 : 0
+    },
+    {
+      id: "SHO-17",
+      name: "Ace Wing",
+      text: "x2 Mult if the hand contains a Flush",
+      main: (x) => x.hand.contains.flush ? { xmult: 2 } : null
+    },
+    // ---------------- Platformers ----------------
+    {
+      id: "PLA-01",
+      name: "Sneaker Kid",
+      text: "+10 Mult if the hand contains a Straight",
+      main: (x) => x.hand.contains.straight ? { mult: 10 } : null
+    },
+    {
+      id: "PLA-02",
+      name: "Stair Runner",
+      text: "Each scored card higher than the scored card on its left gives +15 Points",
+      scored: (x) => x.left && x.rankOf(x.card) > x.rankOf(x.left) && x.rankOf(x.left) ? { points: 15 } : null
+    },
+    {
+      id: "PLA-12",
+      name: "Long Jump",
+      text: "Straights may skip one rank between cards",
+      rules: { longJump: !0 }
+    },
+    {
+      id: "PLA-13",
+      name: "Elevator Operator",
+      text: "After scoring, the lowest scoring card permanently goes up one rank (Aces stay)",
+      afterHand: (x) => {
+        let ranked = x.hand.scoring.filter((c) => x.rankOf(c) && !x.destroyed(c));
+        if (!ranked.length) return;
+        let low = ranked.reduce((a, b) => b.rank < a.rank ? b : a);
+        low.rank < 14 && (low.rank += 1, x.note(low, "Rank up"));
+      }
+    },
+    {
+      id: "PLA-19",
+      name: "Parallax",
+      text: "Each scored card exactly one rank above the scored card on its left gives x1.2 Mult",
+      scored: (x) => {
+        if (!x.left) return null;
+        let a = x.rankOf(x.left), b = x.rankOf(x.card);
+        return a && b && (b === a + 1 || a === 14 && b === 2) ? { xmult: 1.2 } : null;
+      }
+    },
+    // ---------------- Brick Breakers ----------------
+    {
+      id: "BRI-01",
+      name: "Loose Brick",
+      text: "+10 Points per card below starting deck size",
+      value: (d, g) => `+${10 * g.below()} Points`,
+      main: (x) => x.below() ? { points: 10 * x.below() } : null
+    },
+    {
+      id: "BRI-05",
+      name: "Cracked Tile",
+      text: "If your first discard of the round is exactly 1 card, destroy it",
+      discard: (x) => {
+        x.firstDiscard && x.cards.length === 1 && x.destroy(x.cards[0]);
+      }
+    },
+    {
+      id: "BRI-11",
+      name: "Wrecking Crew",
+      text: "Once per round, after the first hand, destroy the leftmost played card that didn't score",
+      afterHand: (x) => {
+        if (!x.firstHand) return;
+        let c = x.hand.played.find((p) => !x.hand.scoring.includes(p) && !x.destroyed(p));
+        c && x.destroy(c);
+      }
+    },
+    {
+      id: "BRI-12",
+      name: "Rubble Heap",
+      text: "Gains +3 Mult whenever a card is destroyed",
+      init: () => ({ mult: 0 }),
+      value: (d) => `+${d.mult} Mult`,
+      main: (x) => x.data.mult ? { mult: x.data.mult } : null,
+      onDestroy: (x) => {
+        x.data.mult += 3;
+      }
+    },
+    {
+      id: "BRI-18",
+      name: "Zero Wall",
+      text: "x1 Mult, plus x0.1 per card below starting deck size",
+      value: (d, g) => xm(1 + g.below() / 10),
+      main: (x) => x.below() ? { xmult: 1 + x.below() / 10 } : null
+    },
+    // ---------------- Fighters ----------------
+    {
+      id: "FIG-01",
+      name: "Quick Jab",
+      text: "Retriggers the first scored card",
+      retrigger: (x) => x.index === 0 ? 1 : 0
+    },
+    {
+      id: "FIG-02",
+      name: "Combo Counter",
+      text: "+4 Mult per consecutive earlier hand of the same type this round",
+      main: (x) => x.roundStreak() ? { mult: 4 * x.roundStreak() } : null
+    },
+    {
+      id: "FIG-13",
+      name: "Training Montage",
+      text: "Every third hand in a row of the same type levels up that hand",
+      value: (d, g) => g.s.streak.count ? `Streak: ${g.s.streak.count}` : "",
+      afterHand: (x) => {
+        x.s.streak.count % 3 === 0 && x.levelUp(x.hand.type);
+      }
+    },
+    {
+      id: "FIG-15",
+      name: "Double KO",
+      text: "Retriggers all scored face cards",
+      retrigger: (x) => faces(x.card) ? 1 : 0
+    },
+    {
+      id: "FIG-18",
+      name: "Infinite Combo",
+      text: "Retriggers all scored cards if the hand type matches your previous hand this round",
+      retrigger: (x) => x.repeatsPrevious() ? 1 : 0
+    },
+    // ---------------- Racers ----------------
+    {
+      id: "RAC-01",
+      name: "Pole Position",
+      text: "+25 Points per discard remaining",
+      value: (d, g) => g.s.round ? `+${25 * g.s.round.discards} Points` : "",
+      main: (x) => x.discardsLeft() ? { points: 25 * x.discardsLeft() } : null
+    },
+    {
+      id: "RAC-02",
+      name: "Clean Lap",
+      text: "+15 Mult if you haven't discarded this round",
+      main: (x) => x.s.round.discardsUsed === 0 ? { mult: 15 } : null
+    },
+    {
+      id: "RAC-04",
+      name: "Pit Crew",
+      text: "+1 discard each round",
+      passive: { discards: 1 }
+    },
+    {
+      id: "RAC-12",
+      name: "Nitro Bottle",
+      text: "x3 Mult. Destroyed after 6 hands",
+      init: () => ({ left: 6 }),
+      value: (d) => `${d.left} hands left`,
+      main: () => ({ xmult: 3 }),
+      grow: (x) => {
+        x.data.left -= 1, x.data.left <= 0 && x.removeSelf();
+      }
+    },
+    {
+      id: "RAC-18",
+      name: "Redline",
+      text: "x1 Mult, plus x0.4 per discard remaining",
+      value: (d, g) => g.s.round ? xm(1 + 0.4 * g.s.round.discards) : "",
+      main: (x) => x.discardsLeft() ? { xmult: 1 + 0.4 * x.discardsLeft() } : null
+    },
+    // ---------------- Puzzlers ----------------
+    {
+      id: "PUZ-01",
+      name: "Block Fitter",
+      text: "+10 Mult if the hand contains Two Pair",
+      main: (x) => x.hand.contains.twoPair ? { mult: 10 } : null
+    },
+    {
+      id: "PUZ-09",
+      name: "Tidy Stack",
+      text: "Every played card scores",
+      rules: { allScore: !0 }
+    },
+    {
+      id: "PUZ-11",
+      name: "Four-Piece Set",
+      text: "Straights and Flushes need only 4 cards",
+      rules: { fourCard: !0 }
+    },
+    {
+      id: "PUZ-12",
+      name: "Two-Tone",
+      text: "Hearts and Diamonds count as one suit. So do Spades and Clubs",
+      rules: { twoTone: !0 }
+    },
+    {
+      id: "PUZ-19",
+      name: "Grand Solution",
+      text: "x1 Mult, plus x0.75 per different hand type already played this round",
+      value: (d, g) => g.s.round ? xm(1 + 0.75 * new Set(g.s.round.played).size) : "",
+      main: (x) => {
+        let n = new Set(x.s.round.played).size;
+        return n ? { xmult: 1 + 0.75 * n } : null;
+      }
+    },
+    // ---------------- Dungeon Crawlers ----------------
+    {
+      id: "DUN-01",
+      name: "Torch Bearer",
+      text: "4 Tokens at the end of the round",
+      roundEnd: () => 4
+    },
+    {
+      id: "DUN-02",
+      name: "Coin Slime",
+      text: "+1 Mult per 4 Tokens held (maximum +20)",
+      value: (d, g) => `+${Math.min(20, Math.max(0, Math.floor(g.s.tokens / 4)))} Mult`,
+      main: (x) => {
+        let n = Math.min(20, Math.floor(x.s.tokens / 4));
+        return n > 0 ? { mult: n } : null;
+      }
+    },
+    {
+      id: "DUN-03",
+      name: "Merchant's Cat",
+      text: "One free reroll per shop",
+      freeReroll: !0
+    },
+    {
+      id: "DUN-16",
+      name: "Pawnbroker",
+      text: "+Mult equal to the total sell value of your other jokers",
+      main: (x) => {
+        let n = x.s.jokers.filter((j) => j !== x.self).reduce((t, j) => t + x.sellValue(j), 0);
+        return n ? { mult: n } : null;
+      }
+    },
+    {
+      id: "DUN-18",
+      name: "The Mimic",
+      text: "Copies the effect of the joker on its right",
+      copiesRight: !0
+    },
+    // ---------------- Pinball ----------------
+    {
+      id: "PIN-01",
+      name: "Tilt Warning",
+      text: "Random +1 to +24 Mult",
+      main: (x) => ({ mult: 1 + x.randomInt(24) })
+    },
+    {
+      id: "PIN-02",
+      name: "Bumper Bea",
+      text: "Each scored card has a 1 in 4 chance of +40 Points",
+      scored: (x) => x.roll(1, 4) ? { points: 40 } : null
+    },
+    {
+      id: "PIN-11",
+      name: "Loaded Flipper",
+      text: "Doubles the odds of all chance rolls that help you (1 in 4 becomes 2 in 4)",
+      odds: 2
+    },
+    {
+      id: "PIN-14",
+      name: "Jackpot Counter",
+      text: "Gains +2 Mult when a chance roll succeeds (maximum +10 per hand)",
+      init: () => ({ mult: 0, thisHand: 0 }),
+      value: (d) => `+${d.mult} Mult`,
+      main: (x) => x.data.mult ? { mult: x.data.mult } : null,
+      onRoll: (x) => {
+        x.success && x.data.thisHand < 10 && (x.data.mult += 2, x.data.thisHand += 2);
+      },
+      resetHand: (x) => {
+        x.data.thisHand = 0;
+      }
+    },
+    {
+      id: "PIN-19",
+      name: "Gravity Well",
+      text: "Failed chance rolls that help you are rolled again once",
+      rerollFailed: !0
+    }
+  ], rarityOf = (n) => n <= 10 ? "common" : n <= 16 ? "uncommon" : n <= 19 ? "rare" : "legendary";
+  for (let j of JOKERS)
+    j.fam = j.id.slice(0, 3), j.num = Number(j.id.slice(4)), j.rarity = rarityOf(j.num);
+  var JOKER = Object.fromEntries(JOKERS.map((j) => [j.id, j]));
+
+  // src/data/hands.js
+  var HANDS = {
+    high: { name: "High Card", points: 5, mult: 1, up: [10, 1] },
+    pair: { name: "Pair", points: 10, mult: 2, up: [15, 1] },
+    twoPair: { name: "Two Pair", points: 20, mult: 2, up: [20, 1] },
+    three: { name: "Three of a Kind", points: 30, mult: 3, up: [20, 2] },
+    straight: { name: "Straight", points: 30, mult: 4, up: [30, 3] },
+    flush: { name: "Flush", points: 35, mult: 4, up: [15, 2] },
+    fullHouse: { name: "Full House", points: 40, mult: 4, up: [25, 2] },
+    four: { name: "Four of a Kind", points: 60, mult: 7, up: [30, 3] },
+    straightFlush: { name: "Straight Flush", points: 100, mult: 8, up: [40, 4] },
+    five: { name: "Five of a Kind", points: 120, mult: 12, up: [35, 3], hidden: !0 },
+    flushHouse: { name: "Flush House", points: 140, mult: 14, up: [40, 4], hidden: !0 },
+    flushFive: { name: "Flush Five", points: 160, mult: 16, up: [50, 3], hidden: !0 }
+  }, HAND_KEYS = Object.keys(HANDS);
+
+  // src/data/consumables.js
+  var enhance = (name, enh, max) => ({
+    name,
+    pick: [1, max],
+    use: (g, cards) => cards.forEach((c) => {
+      c.enh = enh;
+    })
+  }), toSuit = (name, suit) => ({
+    name,
+    pick: [1, 3],
+    use: (g, cards) => cards.forEach((c) => {
+      c.suit = suit;
+    })
+  }), CHEATS = {
+    replay: {
+      name: "Replay",
+      text: "Creates a copy of the last Cheat Code or Manual used this run (not Replay)",
+      can: (g) => !!g.s.lastUsed && g.freeConsumableSlots() > 0,
+      use: (g) => g.addConsumable(g.s.lastUsed)
+    },
+    luckyStart: { ...enhance("Lucky Start", "lucky", 2), text: "Makes up to 2 cards Lucky" },
+    libraryCard: {
+      name: "Library Card",
+      text: "Creates up to 2 Manuals",
+      can: (g) => g.freeConsumableSlots() > 0,
+      use: (g) => g.createRandom("manual", 2)
+    },
+    powerUp: { ...enhance("Power-Up", "charged", 2), text: "Makes up to 2 cards Charged" },
+    cheatSheet: {
+      name: "Cheat Sheet",
+      text: "Creates up to 2 Cheat Codes",
+      can: (g) => g.freeConsumableSlots() > 0,
+      use: (g) => g.createRandom("cheat", 2)
+    },
+    bodyArmour: { ...enhance("Body Armour", "plated", 2), text: "Makes up to 2 cards Plated" },
+    shapeshift: { ...enhance("Shapeshift", "wild", 1), text: "Makes 1 card Wild" },
+    ironWill: { ...enhance("Iron Will", "steel", 1), text: "Makes 1 card Steel" },
+    crystalMode: { ...enhance("Crystal Mode", "glass", 1), text: "Makes 1 card Glass" },
+    doubleUp: {
+      name: "Double Up",
+      text: "Doubles your Tokens (maximum +20)",
+      can: (g) => g.s.tokens > 0,
+      use: (g) => g.addTokens(Math.min(20, Math.max(0, g.s.tokens)))
+    },
+    spinWheel: {
+      name: "Spin the Wheel",
+      text: "1 in 4 chance to give a random joker Neon, Hologram or Chrome",
+      can: (g) => g.s.jokers.some((j) => !j.edition),
+      use: (g) => {
+        let plain = g.s.jokers.filter((j) => !j.edition);
+        g.roll(1, 4) && (g.pick("chance", plain).edition = g.pick("chance", ["neon", "holo", "chrome"]));
+      }
+    },
+    rankUp: {
+      name: "Rank Up",
+      text: "Raises up to 2 cards by one rank (Aces stay)",
+      pick: [1, 2],
+      use: (g, cards) => cards.forEach((c) => {
+        c.rank < 14 && (c.rank += 1);
+      })
+    },
+    deleteCards: {
+      name: "Delete",
+      text: "Destroys up to 2 cards",
+      pick: [1, 2],
+      use: (g, cards) => cards.forEach((c) => g.destroy(c))
+    },
+    clone: {
+      name: "Clone",
+      text: "Select 2 cards: the left one becomes the right one",
+      pick: [2, 2],
+      use: (g, [left, right]) => {
+        Object.assign(left, { rank: right.rank, suit: right.suit, enh: right.enh, edition: right.edition, sticker: right.sticker });
+      }
+    },
+    cashOut: {
+      name: "Cash Out",
+      text: "Gives the total sell value of your jokers (maximum 50)",
+      can: (g) => g.s.jokers.length > 0,
+      use: (g) => g.addTokens(Math.min(50, g.s.jokers.reduce((n, j) => n + g.sellValue(j), 0)))
+    },
+    midas: { ...enhance("Midas", "gold", 1), text: "Makes 1 card Gold" },
+    junkyard: { ...enhance("Junkyard", "scrap", 1), text: "Makes 1 card Scrap" },
+    allDiamonds: { ...toSuit("All Diamonds", "D"), text: "Turns up to 3 cards into Diamonds" },
+    allClubs: { ...toSuit("All Clubs", "C"), text: "Turns up to 3 cards into Clubs" },
+    allHearts: { ...toSuit("All Hearts", "H"), text: "Turns up to 3 cards into Hearts" },
+    allSpades: { ...toSuit("All Spades", "S"), text: "Turns up to 3 cards into Spades" },
+    newChallenger: {
+      name: "New Challenger",
+      text: "Creates a random joker (needs room)",
+      can: (g) => g.freeJokerSlots() > 0,
+      use: (g) => g.createJoker()
+    }
+  }, MANUALS = Object.fromEntries(HAND_KEYS.map((key) => [key, {
+    name: `${HANDS[key].name} Manual`,
+    text: `Levels up ${HANDS[key].name} (+${HANDS[key].up[0]} Points, +${HANDS[key].up[1]} Mult)`,
+    use: (g) => g.level(key, 1)
+  }]));
+  function consumableDef(item) {
+    return item.kind === "manual" ? MANUALS[item.id] : CHEATS[item.id];
+  }
+
+  // src/engine/hands.js
+  var SUITS = ["S", "H", "C", "D"], TWIN = { S: "C", C: "S", H: "D", D: "H" }, isScrap = (c) => c.enh === "scrap", rankOf = (c) => isScrap(c) ? 0 : c.rank, cardPoints = (c) => isScrap(c) ? 50 : c.rank === 14 ? 11 : Math.min(c.rank, 10);
+  function suitsOf(card, rules = {}) {
+    return isScrap(card) ? [] : card.enh === "wild" && !card.disabled ? SUITS : rules.twoTone ? [card.suit, TWIN[card.suit]] : [card.suit];
+  }
+  function findStraight(cards, need, maxStep) {
+    let ranks = new Set(cards.map(rankOf).filter(Boolean));
+    ranks.has(14) && ranks.add(1);
+    let sorted = [...ranks].sort((a, b) => a - b), run = [], best = null;
+    for (let r of sorted)
+      run.length && r - run[run.length - 1] > maxStep && (run = []), run.push(r), run.length >= need && (!best || run.length > best.length) && (best = [...run]);
+    return best ? cards.filter((c) => {
+      let r = rankOf(c);
+      return r && (best.includes(r) || r === 14 && best.includes(1));
+    }) : null;
+  }
+  function findFlush(cards, need, rules) {
+    let best = null;
+    for (let s of SUITS) {
+      let match = cards.filter((c) => suitsOf(c, rules).includes(s));
+      match.length >= need && (!best || match.length > best.length) && (best = match);
+    }
+    return best;
+  }
+  function evaluate(played, rules = {}) {
+    let need = rules.fourCard ? 4 : 5, step2 = rules.longJump ? 2 : 1, byRank = /* @__PURE__ */ new Map();
+    for (let c of played) {
+      let r = rankOf(c);
+      r && byRank.set(r, [...byRank.get(r) || [], c]);
+    }
+    let groups = [...byRank.entries()].sort((a, b) => b[1].length - a[1].length || b[0] - a[0]).map((e) => e[1]), size = (i) => groups[i] ? groups[i].length : 0, straight = findStraight(played, need, step2), flush = findFlush(played, need, rules), allOneSuit = played.length === 5 && !!findFlush(played, 5, rules), straightFlush = null;
+    for (let s of SUITS) {
+      let found = findStraight(played.filter((c) => suitsOf(c, rules).includes(s)), need, step2);
+      found && (!straightFlush || found.length > straightFlush.length) && (straightFlush = found);
+    }
+    let contains = {
+      pair: size(0) >= 2,
+      twoPair: size(0) >= 2 && size(1) >= 2,
+      three: size(0) >= 3,
+      straight: !!straight,
+      flush: !!flush,
+      fullHouse: size(0) >= 3 && size(1) >= 2,
+      four: size(0) >= 4
+    }, type, scoring;
+    if (size(0) >= 5 && allOneSuit) [type, scoring] = ["flushFive", played];
+    else if (contains.fullHouse && allOneSuit) [type, scoring] = ["flushHouse", played];
+    else if (size(0) >= 5) [type, scoring] = ["five", played];
+    else if (straightFlush) [type, scoring] = ["straightFlush", straightFlush];
+    else if (contains.four) [type, scoring] = ["four", groups[0]];
+    else if (contains.fullHouse) [type, scoring] = ["fullHouse", [...groups[0], ...groups[1]]];
+    else if (flush) [type, scoring] = ["flush", flush];
+    else if (straight) [type, scoring] = ["straight", straight];
+    else if (contains.three) [type, scoring] = ["three", groups[0]];
+    else if (contains.twoPair) [type, scoring] = ["twoPair", [...groups[0], ...groups[1]]];
+    else if (contains.pair) [type, scoring] = ["pair", groups[0]];
+    else {
+      let ranked = played.filter((c) => !isScrap(c)), top = ranked.length ? ranked.reduce((a, b) => b.rank > a.rank ? b : a) : null;
+      [type, scoring] = ["high", top ? [top] : []];
+    }
+    let set = new Set(scoring), ordered = played.filter((c) => rules.allScore || set.has(c) || isScrap(c));
+    return { type, contains, scoring: ordered, played, ...suitFacts(ordered, rules) };
+  }
+  function suitFacts(scoring, rules) {
+    let natural = scoring.filter((c) => !isScrap(c) && !(c.enh === "wild" && !c.disabled)), leadSuit = null, best = 0;
+    for (let c of natural) {
+      let n = natural.filter((o) => suitsOf(o, rules).includes(c.suit)).length;
+      n > best && ([best, leadSuit] = [n, c.suit]);
+    }
+    leadSuit || (leadSuit = scoring.find((c) => !isScrap(c))?.suit ?? null);
+    let firstLead = scoring.find((c) => !c.disabled && suitsOf(c, rules).includes(leadSuit)) ?? null, sameSuit = scoring.length > 0 && SUITS.some((s) => scoring.every((c) => suitsOf(c, rules).includes(s)));
+    return { leadSuit, firstLead, sameSuit };
+  }
+
+  // src/data/config.js
+  var CONFIG = {
+    handSize: 8,
+    hands: 4,
+    discards: 3,
+    jokerSlots: 5,
+    consumableSlots: 2,
+    startTokens: 4,
+    maxSelect: 5,
+    stageBase: [300, 900, 2400, 6e3, 13e3, 25e3, 45e3, 75e3],
+    roundMult: [1, 1.5, 2],
+    rewards: [3, 4, 5],
+    finalReward: 8,
+    interestPer: 5,
+    interestMax: 5,
+    rarity: {
+      common: { cost: 4, weight: 70 },
+      uncommon: { cost: 6, weight: 25 },
+      rare: { cost: 8, weight: 5 },
+      legendary: { cost: 20, weight: 0 }
+    },
+    editionChance: { neon: 0.02, holo: 0.014, chrome: 3e-3, phantom: 3e-3 },
+    chainMult: 1.5,
+    shop: {
+      cards: 2,
+      packs: 2,
+      consumableCost: 3,
+      consumableSell: 1,
+      rerollBase: 5,
+      rerollStep: 1,
+      cardMix: { joker: 70, cheat: 15, manual: 15 },
+      packMix: { card: 28, code: 24, manual: 24, joker: 24 },
+      packSize: { normal: 70, jumbo: 22, mega: 8 },
+      packCost: { normal: 4, jumbo: 6, mega: 8 }
+    },
+    // Playing cards offered in card packs.
+    cardPack: {
+      enhancement: 0.3,
+      edition: 0.05,
+      editionMix: { neon: 60, holo: 30, chrome: 10 },
+      sticker: 0.08
+    }
+  };
+
+  // src/data/bosses.js
+  var BOSSES = [
+    { id: "frozenFist", name: "Frozen Fist", text: "-1 hand size", from: 1, handSize: -1 },
+    { id: "blackout", name: "Blackout", text: "Clubs are disabled", from: 1, suit: "C" },
+    { id: "heartbreaker", name: "Heartbreaker", text: "Hearts are disabled", from: 1, suit: "H" },
+    { id: "graveDigger", name: "Grave Digger", text: "Spades are disabled", from: 1, suit: "S" },
+    { id: "jewelThief", name: "Jewel Thief", text: "Diamonds are disabled", from: 1, suit: "D" },
+    { id: "coinEater", name: "Coin Eater", text: "Lose 1 Token per card played", from: 1 },
+    { id: "clawMachine", name: "Claw Machine", text: "Discards 2 random held cards after each hand", from: 1 },
+    { id: "fiveLanes", name: "Five Lanes", text: "You must play 5 cards", from: 2 },
+    { id: "bigWall", name: "Big Wall", text: "Target is x4 base", from: 2, target: 4 },
+    { id: "fogMachine", name: "Fog Machine", text: "1 in 6 cards are drawn face down", from: 2 },
+    { id: "dryTank", name: "Dry Tank", text: "Start with 0 discards", from: 2 },
+    { id: "halfPower", name: "Half Power", text: "Base Points and Mult are halved", from: 2 },
+    { id: "noRepeats", name: "No Repeats", text: "Each hand type can be played only once this round", from: 3 },
+    { id: "oneTrack", name: "One Track Mind", text: "Only one hand type can be played this round", from: 3 },
+    { id: "maskOff", name: "Mask Off", text: "Face cards are disabled", from: 3, faces: !0 },
+    { id: "downgrade", name: "Downgrade", text: "Lowers the level of each hand you play (minimum 1)", from: 4 },
+    { id: "cutCable", name: "Cut Cable", text: "Links and Chains don't work", from: 4 },
+    { id: "suddenDeath", name: "Sudden Death", text: "Only 1 hand", from: 5 },
+    { id: "landlord", name: "The Landlord", text: "Target is x6 base", from: 8, target: 6, final: !0 }
+  ], BOSS = Object.fromEntries(BOSSES.map((b) => [b.id, b]));
+
+  // src/engine/game.js
+  function makeGame(s, events = []) {
+    let g = {
+      s,
+      events,
+      random: (stream) => random(s.rng, stream),
+      randomInt: (n, stream = "chance") => randomInt(s.rng, stream, n),
+      pick: (stream, list) => pick(s.rng, stream, list),
+      card: (id) => s.cards[id],
+      boss: () => s.round && s.round.boss ? BOSS[s.round.boss] : null,
+      owned: () => Object.keys(s.cards).length,
+      below: () => Math.max(0, s.startDeckSize - g.owned()),
+      // ---- jokers ----
+      def: (inst) => JOKER[inst.id],
+      // What a joker slot currently does: itself, or what The Mimic copies.
+      effective(index) {
+        let seen = /* @__PURE__ */ new Set(), i = index;
+        for (; s.jokers[i] && JOKER[s.jokers[i].id].copiesRight; ) {
+          if (seen.has(i)) return null;
+          seen.add(i), i += 1;
+        }
+        let source = s.jokers[i];
+        return source ? { def: JOKER[source.id], data: source.data, self: s.jokers[index], copied: i !== index } : null;
+      },
+      // Copyable hooks, left to right.
+      each(hook, fn) {
+        s.jokers.slice().forEach((inst) => {
+          let index = s.jokers.indexOf(inst);
+          if (index < 0) return;
+          let e = g.effective(index);
+          e && e.def[hook] && fn(e);
+        });
+      },
+      // Hooks that only ever run on the joker itself (permanent growth).
+      eachOwn(hook, extra = {}) {
+        s.jokers.slice().forEach((inst) => {
+          let def = JOKER[inst.id];
+          def[hook] && s.jokers.includes(inst) && def[hook](g.ctx({ def, data: inst.data, self: inst }, extra));
+        });
+      },
+      rules() {
+        let out = {};
+        for (let j of s.jokers) Object.assign(out, JOKER[j.id].rules);
+        return out;
+      },
+      passive(key) {
+        return s.jokers.reduce((t, j) => t + (JOKER[j.id].passive?.[key] || 0), 0);
+      },
+      // ---- chance ----
+      roll(num, den, { harmful = !1 } = {}) {
+        let n = num;
+        if (!harmful) for (let j of s.jokers) n *= JOKER[j.id].odds || 1;
+        let success = g.random("chance") * den < n;
+        return harmful || (!success && s.jokers.some((j) => JOKER[j.id].rerollFailed) && (success = g.random("chance") * den < n), g.eachOwn("onRoll", { success })), success;
+      },
+      // ---- money, levels, cards ----
+      addTokens(n) {
+        s.tokens += n;
+      },
+      level(type, n = 1) {
+        s.levels[type] = Math.max(1, s.levels[type] + n);
+      },
+      sellValue(inst) {
+        return Math.floor(CONFIG.rarity[JOKER[inst.id].rarity].cost / 2) + (inst.sellBonus || 0);
+      },
+      destroy(card) {
+        if (s.cards[card.id]) {
+          if (delete s.cards[card.id], s.round)
+            for (let zone of ["draw", "hand", "discardPile"]) s.round[zone] = s.round[zone].filter((id) => id !== card.id);
+          events.push({ t: "destroy", card: card.id }), g.eachOwn("onDestroy", { card });
+        }
+      },
+      addCard(spec) {
+        let id = s.nextId++;
+        return s.cards[id] = { id, rank: spec.rank, suit: spec.suit, enh: spec.enh || null, edition: spec.edition || null, sticker: spec.sticker || null }, s.cards[id];
+      },
+      // ---- consumables and jokers ----
+      freeConsumableSlots: () => CONFIG.consumableSlots - s.consumables.filter((c) => c.edition !== "phantom").length,
+      freeJokerSlots: () => CONFIG.jokerSlots - s.jokers.filter((j) => j.edition !== "phantom").length,
+      addConsumable(item) {
+        return g.freeConsumableSlots() <= 0 ? !1 : (s.consumables.push({ uid: s.nextId++, kind: item.kind, id: item.id }), !0);
+      },
+      randomConsumable(kind, stream = "chance") {
+        let ids = kind === "cheat" ? Object.keys(CHEATS) : Object.keys(MANUALS).filter((k) => !["five", "flushHouse", "flushFive"].includes(k) || s.handsPlayed[k]);
+        return { kind, id: g.pick(stream, ids) };
+      },
+      createRandom(kind, count) {
+        for (let i = 0; i < count && g.freeConsumableSlots() > 0; i++) g.addConsumable(g.randomConsumable(kind));
+      },
+      // Random joker using shop rarity odds, never one already owned or listed in `exclude`.
+      rollJoker(stream = "shop", exclude = []) {
+        let taken = /* @__PURE__ */ new Set([...s.jokers.map((j) => j.id), ...exclude]), pool = JOKERS.filter((j) => !taken.has(j.id) && CONFIG.rarity[j.rarity].weight > 0);
+        if (!pool.length) return null;
+        let weights = {};
+        for (let j of pool) weights[j.rarity] = CONFIG.rarity[j.rarity].weight;
+        let rarity = weighted(s.rng, stream, weights);
+        return g.pick(stream, pool.filter((j) => j.rarity === rarity)).id;
+      },
+      addJoker(id, edition = null) {
+        let def = JOKER[id], inst = { uid: s.nextId++, id, edition, sellBonus: 0, data: def.init ? def.init() : {} };
+        return s.jokers.push(inst), inst;
+      },
+      createJoker() {
+        let id = g.rollJoker("chance");
+        id && g.addJoker(id);
+      },
+      removeJoker(inst) {
+        let i = s.jokers.indexOf(inst);
+        i >= 0 && s.jokers.splice(i, 1), events.push({ t: "jokerGone", uid: inst.uid });
+      },
+      // ---- hook context ----
+      ctx(e, extra = {}) {
+        return {
+          s,
+          def: e.def,
+          data: e.data,
+          self: e.self,
+          hand: g.hand,
+          rankOf,
+          hasSuit: (card, suit) => suitsOf(card, g.rules()).includes(suit),
+          below: g.below,
+          sellValue: g.sellValue,
+          roll: g.roll,
+          randomInt: g.randomInt,
+          destroy: g.destroy,
+          destroyed: (card) => !s.cards[card.id],
+          discardsLeft: () => s.round ? s.round.discards : 0,
+          repeatsPrevious: () => !!s.round && s.round.played.length > 0 && s.round.played[s.round.played.length - 1] === g.hand.type,
+          roundStreak: () => {
+            let n = 0;
+            for (let i = s.round.played.length - 1; i >= 0 && s.round.played[i] === g.hand.type; i--) n++;
+            return n;
+          },
+          levelUp: (type) => {
+            g.level(type, 1), events.push({ t: "levelUp", uid: e.self.uid, type });
+          },
+          note: (card, text) => events.push({ t: "note", uid: e.self.uid, card: card.id, text }),
+          removeSelf: () => g.removeJoker(e.self),
+          ...extra
+        };
+      },
+      family: (inst) => FAMILIES[JOKER[inst.id].fam],
+      // Indices i where joker i is linked to joker i-1.
+      links() {
+        if (g.boss()?.id === "cutCable") return [];
+        let out = [];
+        for (let i = 1; i < s.jokers.length; i++)
+          JOKER[s.jokers[i].id].fam === JOKER[s.jokers[i - 1].id].fam && out.push(i);
+        return out;
+      },
+      // 5 neighbours of one family: 4 Links in a row.
+      hasChain() {
+        let links = g.links(), run = 0;
+        for (let i = 0; i < links.length; i++)
+          if (run = i && links[i] === links[i - 1] + 1 ? run + 1 : 1, run >= 4) return !0;
+        return !1;
+      }
+    };
+    return g;
+  }
+
+  // src/ui/views.js
+  var RANK = (r) => ({ 11: "J", 12: "Q", 13: "K", 14: "A" })[r] || String(r), SUIT_NAME = { S: "Spades", H: "Hearts", C: "Clubs", D: "Diamonds" }, ENH = {
+    plated: ["Plated", "+30 Points"],
+    charged: ["Charged", "+4 Mult"],
+    wild: ["Wild", "Counts as every suit"],
+    glass: ["Glass", "x2 Mult. 1 in 4 chance to break after scoring"],
+    steel: ["Steel", "x1.5 Mult while held in hand"],
+    scrap: ["Scrap", "+50 Points, no rank or suit, always scores"],
+    gold: ["Gold", "3 Tokens if held at the end of the round"],
+    lucky: ["Lucky", "1 in 5 chance of +20 Mult, 1 in 15 chance of 20 Tokens"]
+  }, STICKER = {
+    star: ["Star", "Retriggers the card"],
+    coin: ["Coin", "3 Tokens when scored"],
+    manual: ["Manual", "If held at the end of the round, creates the Manual for the final hand played"],
+    code: ["Code", "Creates a Cheat Code when discarded (needs room)"]
+  }, EDITION = {
+    neon: ["Neon", "+50 Points"],
+    holo: ["Hologram", "+10 Mult"],
+    chrome: ["Chrome", "x1.5 Mult"],
+    phantom: ["Phantom", "Doesn't use a slot"]
+  }, extraLine = (table, key) => table[key] ? h("div", { class: "tip-mod" }, h("b", {}, table[key][0]), `: ${table[key][1]}`) : null;
+  function cardTip(c) {
+    return () => [
+      h("div", { class: "tip-title" }, isScrap(c) ? "Scrap card" : `${RANK(c.rank)} of ${SUIT_NAME[c.suit]}`),
+      h("div", {}, `+${cardPoints(c)} Points when scored`),
+      isScrap(c) ? null : extraLine(ENH, c.enh),
+      isScrap(c) ? extraLine(ENH, "scrap") : null,
+      extraLine(EDITION, c.edition),
+      extraLine(STICKER, c.sticker),
+      c.disabled ? h("div", { class: "tip-bad" }, "Disabled by the boss: no Points or modifiers") : null
+    ];
+  }
+  function cardEl(card, { faceDown = !1, selected: selected2 = !1 } = {}) {
+    if (faceDown) return tip(h("div", { class: `card back${selected2 ? " selected" : ""}`, "data-card": card.id }), () => [h("div", {}, "Face down")]);
+    let scrap = isScrap(card), el = h("div", {
+      class: ["card", `s-${card.suit}`, card.enh && `enh-${card.enh}`, card.edition && `ed-${card.edition}`, card.disabled && "disabled", selected2 && "selected"].filter(Boolean).join(" "),
+      "data-card": card.id,
+      "aria-label": scrap ? "Scrap card" : `${RANK(card.rank)} of ${SUIT_NAME[card.suit]}`
+    });
+    return el.innerHTML = scrap ? '<div class="scrap-mark">SCRAP</div>' : `<div class="corner"><span>${RANK(card.rank)}</span>${suitSvg(card.suit)}</div>${suitSvg(card.suit, "big")}`, card.enh && !scrap && el.append(h("div", { class: "enh-label" }, ENH[card.enh][0])), card.sticker && el.append(h("div", { class: `sticker st-${card.sticker}` }, STICKER[card.sticker][0])), tip(el, cardTip(card));
+  }
+  function jokerTip(state2, joker, { price = null } = {}) {
+    let def = JOKER[joker.id], fam = FAMILIES[def.fam];
+    return () => {
+      let owned = joker.uid !== void 0, g = state2 ? makeGame(state2) : null, value = owned && def.value ? def.value(joker.data, g) : "";
+      return [
+        h("div", { class: "tip-title" }, def.name),
+        h("div", { class: "tip-sub", style: `color:${fam.color}` }, `${fam.name} · `, h("span", { class: "tip-rarity" }, def.rarity)),
+        h("div", {}, def.text),
+        value ? h("div", { class: "tip-value" }, `Now: ${value}`) : null,
+        extraLine(EDITION, joker.edition),
+        h("div", { class: "tip-link" }, `Link: ${fam.text}`),
+        owned ? h("div", { class: "tip-sub" }, `Sells for ${g.sellValue(joker)}`) : null,
+        price !== null ? h("div", { class: "tip-sub" }, `Costs ${price}`) : null
+      ];
+    };
+  }
+  function jokerEl(state2, joker, options) {
+    let def = JOKER[joker.id], el = h("div", {
+      class: ["joker", `r-${def.rarity}`, joker.edition && `ed-${joker.edition}`].filter(Boolean).join(" "),
+      "data-uid": joker.uid,
+      "data-id": joker.id,
+      style: `--fam:${FAMILIES[def.fam].color}`
+    });
+    return el.innerHTML = jokerArt(def), el.append(h("div", { class: "joker-name" }, def.name)), tip(el, jokerTip(state2, joker, options));
+  }
+  function itemEl(item) {
+    let def = consumableDef(item), el = h(
+      "div",
+      { class: `item ${item.kind}`, "data-uid": item.uid },
+      h("div", { class: "item-kind" }, item.kind === "manual" ? "Manual" : "Cheat Code"),
+      h("div", { class: "item-name" }, def.name.replace(" Manual", ""))
+    );
+    return tip(el, () => [h("div", { class: "tip-title" }, def.name), h("div", {}, def.text)]);
+  }
+  function packEl(pack) {
+    let names = { card: "Card", code: "Code", manual: "Manual", joker: "Joker" }, sizes = { normal: "", jumbo: "Jumbo ", mega: "Mega " }, label = { normal: "Pack", jumbo: "Jumbo pack", mega: "Mega pack" }, count = (pack.type === "joker" ? 2 : 3) + (pack.size === "normal" ? 0 : 2), el = h("div", { class: `pack p-${pack.type}` }, h("div", { class: "item-kind" }, label[pack.size]), h("div", { class: "item-name" }, names[pack.type]));
+    return tip(el, () => [h("div", { class: "tip-title" }, `${sizes[pack.size]}${names[pack.type]} pack`), h("div", {}, `Choose ${pack.size === "mega" ? 2 : 1} of ${count}`)]);
+  }
+  var money = (n) => h("span", { class: "tokens" }, `${format(n)} T`);
+
+  // src/ui/audio.js
+  var ctx = null, sfxGain = null, musicGain = null, timer = null, step = 0, nextTime = 0, variant = "play", volume = { sfx: 0.6, music: 0.35 };
+  function unlock() {
+    if (ctx) {
+      ctx.state === "suspended" && ctx.resume();
+      return;
+    }
+    let AC = window.AudioContext || window.webkitAudioContext;
+    AC && (ctx = new AC(), sfxGain = ctx.createGain(), musicGain = ctx.createGain(), sfxGain.connect(ctx.destination), musicGain.connect(ctx.destination), setVolume("sfx", volume.sfx), setVolume("music", volume.music), nextTime = ctx.currentTime + 0.1, timer = setInterval(schedule, 60));
+  }
+  function setVolume(kind, value) {
+    volume[kind] = value, ctx && ((kind === "sfx" ? sfxGain : musicGain).gain.value = value * (kind === "sfx" ? 0.5 : 0.25));
+  }
+  var setMusic = (name) => {
+    variant = name;
+  };
+  function tone(freq, at, length, type, out, level = 1, slide = 0) {
+    let osc = ctx.createOscillator(), gain = ctx.createGain();
+    osc.type = type, osc.frequency.setValueAtTime(freq, at), slide && osc.frequency.exponentialRampToValueAtTime(freq * slide, at + length), gain.gain.setValueAtTime(1e-4, at), gain.gain.exponentialRampToValueAtTime(level, at + 0.01), gain.gain.exponentialRampToValueAtTime(1e-4, at + length), osc.connect(gain).connect(out), osc.start(at), osc.stop(at + length + 0.02);
+  }
+  var note = (semi) => 110 * 2 ** (semi / 12), SONGS = {
+    play: { tempo: 0.19, bass: [0, 0, 12, 0, -4, -4, 8, -4, -7, -7, 5, -7, -2, -2, 10, -2], lead: [24, null, 27, null, 31, null, 27, null, 20, null, 24, null, 22, null, 26, 29] },
+    shop: { tempo: 0.23, bass: [3, null, 10, null, 8, null, 15, null, 5, null, 12, null, 10, null, 17, null], lead: [27, 31, 34, null, 32, null, 27, null, 29, 32, 36, null, 34, null, 29, null] },
+    boss: { tempo: 0.15, bass: [0, 0, 1, 0, 0, 0, 6, 5, 0, 0, 1, 0, -2, -2, -1, -1], lead: [24, null, null, 25, null, null, 30, null, 24, null, null, 25, null, 23, null, null] }
+  };
+  function schedule() {
+    let song = SONGS[variant] || SONGS.play;
+    for (; nextTime < ctx.currentTime + 0.25; ) {
+      let i = step % 16;
+      song.bass[i] != null && tone(note(song.bass[i]), nextTime, song.tempo * 0.9, "triangle", musicGain, 0.9), song.lead[i] != null && step % 64 >= 16 && tone(note(song.lead[i]), nextTime, song.tempo * 1.4, "square", musicGain, 0.18), i % 4 === 2 && tone(4200, nextTime, 0.03, "square", musicGain, 0.07), step++, nextTime = Math.max(nextTime + song.tempo, ctx.currentTime);
+    }
+  }
+  function sfx(name, pitch = 0) {
+    if (!ctx) return;
+    let t = ctx.currentTime;
+    name === "card" ? tone(330, t, 0.07, "square", sfxGain, 0.35, 1.6) : name === "tick" ? tone(note(24 + Math.min(pitch, 36)), t, 0.11, "square", sfxGain, 0.45) : name === "coin" ? (tone(988, t, 0.08, "square", sfxGain, 0.4), tone(1319, t + 0.07, 0.2, "square", sfxGain, 0.4)) : name === "cable" ? (tone(180, t, 0.25, "sawtooth", sfxGain, 0.4, 3), tone(720, t + 0.05, 0.2, "sine", sfxGain, 0.3)) : name === "win" ? [0, 4, 7, 12].forEach((n, i) => tone(note(24 + n), t + i * 0.1, 0.22, "square", sfxGain, 0.4)) : name === "lose" ? [12, 8, 5, 0].forEach((n, i) => tone(note(12 + n), t + i * 0.16, 0.3, "sawtooth", sfxGain, 0.35)) : name === "deny" && tone(110, t, 0.16, "sawtooth", sfxGain, 0.4);
+  }
+
+  // src/engine/scoring.js
+  function isDisabled(g, card) {
+    let boss = g.boss();
+    return boss ? boss.faces ? !isScrap(card) && card.rank >= 11 && card.rank <= 13 : boss.suit ? suitsOf({ ...card, disabled: !1 }, g.rules()).includes(boss.suit) : !1 : !1;
+  }
+  function markDisabled(g) {
+    for (let c of Object.values(g.s.cards)) c.disabled = isDisabled(g, c);
+  }
+  function baseFor(g, type, level = g.s.levels[type]) {
+    let h2 = HANDS[type], points = h2.points + h2.up[0] * (level - 1), mult = h2.mult + h2.up[1] * (level - 1);
+    return g.boss()?.id === "halfPower" && (points /= 2, mult /= 2), { points, mult, level };
+  }
+  function blockedReason(g, type) {
+    let r = g.s.round, id = g.boss()?.id;
+    return id === "noRepeats" && r.played.includes(type) ? `${HANDS[type].name} was already played` : id === "oneTrack" && r.played.length && r.played[0] !== type ? `Only ${HANDS[r.played[0]].name} can be played` : null;
+  }
+  function scoreHand(g, played, held) {
+    let { s, events } = g, hand = evaluate(played, g.rules());
+    g.hand = hand, g.boss()?.id === "downgrade" && g.level(hand.type, -1);
+    let base = baseFor(g, hand.type), { points, mult } = base, blocked = blockedReason(g, hand.type);
+    if (events.push({ t: "hand", type: hand.type, level: base.level, points, mult, scoring: hand.scoring.map((c) => c.id), blocked }), blocked) return { hand, blocked, score: 0, points: 0, mult: 0 };
+    let apply = (effect, source) => {
+      effect && (effect.points && (points += effect.points), effect.mult && (mult += effect.mult), effect.xmult && (mult *= effect.xmult), effect.tokens && g.addTokens(effect.tokens), events.push({ ...source, ...effect, total: [points, mult] }));
+    }, edition = (name) => name === "neon" ? { points: 50 } : name === "holo" ? { mult: 10 } : name === "chrome" ? { xmult: 1.5 } : null, triggers = (hook, extra) => {
+      let n = 1 + (extra.card.sticker === "star" ? 1 : 0);
+      return g.each(hook, (e) => {
+        n += e.def[hook](g.ctx(e, extra)) || 0;
+      }), n;
+    };
+    hand.scoring.forEach((card, index) => {
+      if (card.disabled) {
+        events.push({ t: "card", card: card.id, disabled: !0, total: [points, mult] });
+        return;
+      }
+      let extra = { card, index, left: hand.scoring[index - 1] || null }, times = triggers("retrigger", extra);
+      for (let k = 0; k < times; k++) {
+        let source = { t: "card", card: card.id, again: k > 0 };
+        apply({ points: cardPoints(card) }, source), card.enh === "plated" && apply({ points: 30 }, source), card.enh === "charged" && apply({ mult: 4 }, source), card.enh === "glass" && apply({ xmult: 2 }, source), card.enh === "lucky" && (g.roll(1, 5) && apply({ mult: 20 }, source), g.roll(1, 15) && apply({ tokens: 20 }, source)), apply(edition(card.edition), source), card.sticker === "coin" && apply({ tokens: 3 }, source), g.each("scored", (e) => apply(e.def.scored(g.ctx(e, extra)), { ...source, uid: e.self.uid }));
+      }
+    }), held.forEach((card) => {
+      if (card.disabled) return;
+      let extra = { card }, times = triggers("retriggerHeld", extra);
+      for (let k = 0; k < times; k++) {
+        let source = { t: "held", card: card.id, again: k > 0 };
+        card.enh === "steel" && apply({ xmult: 1.5 }, source), g.each("held", (e) => apply(e.def.held(g.ctx(e, extra)), { ...source, uid: e.self.uid }));
+      }
+    });
+    let links = g.links();
+    return s.jokers.forEach((inst, i) => {
+      let e = g.effective(i);
+      if (e?.def.main && apply(e.def.main(g.ctx(e)), { t: "joker", uid: inst.uid }), apply(edition(inst.edition), { t: "joker", uid: inst.uid }), links.includes(i)) {
+        let fam = JOKER[inst.id].fam, link = FAMILIES[fam].link;
+        link && apply(link(g.ctx({ def: JOKER[inst.id], data: inst.data, self: inst })), { t: "link", uid: inst.uid, left: s.jokers[i - 1].uid, fam });
+      }
+    }), g.hasChain() && apply({ xmult: CONFIG.chainMult }, { t: "chain" }), { hand, score: Math.floor(points * mult + 1e-9), points, mult };
+  }
+  function afterHand(g, result, firstHand) {
+    let { s } = g, { hand } = result;
+    if (!result.blocked) {
+      g.eachOwn("grow"), g.each("afterHand", (e) => e.def.afterHand(g.ctx(e, { firstHand })));
+      for (let card of hand.scoring)
+        card.enh === "glass" && !card.disabled && s.cards[card.id] && g.roll(1, 4, { harmful: !0 }) && g.destroy(card);
+    }
+    g.eachOwn("resetHand"), g.hand = null;
+  }
+
+  // src/engine/shop.js
+  var C = CONFIG.shop;
+  function jokerEdition(g) {
+    return weighted(g.s.rng, "shop", { ...CONFIG.editionChance, none: 1 - Object.values(CONFIG.editionChance).reduce((a, b) => a + b, 0) });
+  }
+  function jokerOffer(g, exclude) {
+    let id = g.rollJoker("shop", exclude);
+    if (!id) return null;
+    let edition = jokerEdition(g);
+    return { kind: "joker", id, edition: edition === "none" ? null : edition, price: CONFIG.rarity[JOKER[id].rarity].cost };
+  }
+  function shopCard(g, exclude) {
+    let kind = weighted(g.s.rng, "shop", C.cardMix);
+    if (kind === "joker") {
+      let offer = jokerOffer(g, exclude);
+      if (offer) return offer;
+    }
+    let k = kind === "manual" ? "manual" : "cheat";
+    return { ...g.randomConsumable(k, "shop"), price: C.consumableCost };
+  }
+  function fillCards(g) {
+    let cards = [];
+    for (let i = 0; i < C.cards; i++)
+      cards.push(shopCard(g, cards.filter((c) => c.kind === "joker").map((c) => c.id)));
+    g.s.shop.cards = cards;
+  }
+  function openShop(g) {
+    g.s.shop = { cards: [], packs: [], rerollCost: C.rerollBase, freeRerollUsed: !1 }, fillCards(g);
+    for (let i = 0; i < C.packs; i++) {
+      let type = weighted(g.s.rng, "shop", C.packMix), size = weighted(g.s.rng, "shop", C.packSize);
+      g.s.shop.packs.push({ type, size, price: C.packCost[size] });
+    }
+  }
+  function playingCard(g) {
+    let m = CONFIG.cardPack, card = { rank: 2 + g.randomInt(13, "shop"), suit: g.pick("shop", SUITS) };
+    return g.random("shop") < m.enhancement && (card.enh = g.pick("shop", ["plated", "charged", "wild", "glass", "steel", "scrap", "gold", "lucky"])), g.random("shop") < m.edition && (card.edition = weighted(g.s.rng, "shop", m.editionMix)), g.random("shop") < m.sticker && (card.sticker = g.pick("shop", ["star", "coin", "manual", "code"])), card;
+  }
+  function packOptions(g, pack) {
+    let count = (pack.type === "joker" ? 2 : 3) + (pack.size === "normal" ? 0 : 2), options = [];
+    for (let i = 0; i < count; i++)
+      if (pack.type === "joker") {
+        let offer = jokerOffer(g, options.map((o) => o.id));
+        offer && options.push(offer);
+      } else if (pack.type === "card")
+        options.push({ kind: "card", card: playingCard(g) });
+      else {
+        let kind = pack.type === "code" ? "cheat" : "manual", item = g.randomConsumable(kind, "shop");
+        for (let t = 0; t < 30 && options.some((o) => o.id === item.id); t++) item = g.randomConsumable(kind, "shop");
+        options.push(item);
+      }
+    return options;
+  }
+
+  // src/engine/run.js
+  function createRun(seed) {
+    let s = {
+      seed: String(seed),
+      rng: makeStreams(String(seed)),
+      phase: "select",
+      stage: 1,
+      roundIndex: 0,
+      tokens: CONFIG.startTokens,
+      cards: {},
+      nextId: 1,
+      jokers: [],
+      consumables: [],
+      levels: Object.fromEntries(HAND_KEYS.map((k) => [k, 1])),
+      handsPlayed: {},
+      streak: { type: null, count: 0 },
+      lastUsed: null,
+      seenBosses: [],
+      boss: null,
+      round: null,
+      shop: null,
+      pack: null,
+      cashout: null,
+      sort: "rank"
+    }, g = makeGame(s);
+    for (let suit of SUITS) for (let rank = 2; rank <= 14; rank++) g.addCard({ rank, suit });
+    return s.startDeckSize = 52, chooseBoss(g), s;
+  }
+  function chooseBoss(g) {
+    let { s } = g;
+    if (s.stage % 8 === 0) {
+      s.boss = "landlord";
+      return;
+    }
+    let eligible = BOSSES.filter((b) => !b.final && b.from <= s.stage), pool = eligible.filter((b) => !s.seenBosses.includes(b.id));
+    pool.length || (pool = eligible), s.boss = g.pick("boss", pool).id, s.seenBosses.push(s.boss);
+  }
+  function targetFor(s, roundIndex = s.roundIndex) {
+    let base = CONFIG.stageBase[s.stage - 1], mult = roundIndex === 2 ? BOSS[s.boss].target || CONFIG.roundMult[2] : CONFIG.roundMult[roundIndex];
+    return Math.floor(base * mult);
+  }
+  function rewardFor(s) {
+    return s.roundIndex === 2 && s.stage === 8 ? CONFIG.finalReward : CONFIG.rewards[s.roundIndex];
+  }
+  function sortHand(s) {
+    if (s.sort === "manual" || !s.round) return;
+    let suit = (c) => SUITS.indexOf(c.suit), rank = (c) => c.enh === "scrap" ? 0 : c.rank;
+    s.round.hand.sort((a, b) => {
+      let x = s.cards[a], y = s.cards[b];
+      return s.sort === "suit" ? suit(x) - suit(y) || rank(y) - rank(x) : rank(y) - rank(x) || suit(x) - suit(y);
+    });
+  }
+  function handSize(g) {
+    return Math.max(1, CONFIG.handSize + g.passive("handSize") + (g.boss()?.handSize || 0));
+  }
+  function draw(g, size) {
+    let r = g.s.round;
+    for (; r.hand.length < size && r.draw.length; ) {
+      let id = r.draw.pop();
+      r.hand.push(id), r.drawn += 1, g.boss()?.id === "fogMachine" && g.randomInt(6, "boss") === 0 && r.faceDown.push(id);
+    }
+    sortHand(g.s);
+  }
+  function startRound(g) {
+    let { s } = g, boss = s.roundIndex === 2 ? s.boss : null;
+    s.round = {
+      boss,
+      target: targetFor(s),
+      score: 0,
+      hands: 0,
+      discards: 0,
+      handsPlayed: 0,
+      discardsUsed: 0,
+      played: [],
+      drawn: 0,
+      faceDown: [],
+      draw: [],
+      hand: [],
+      discardPile: [],
+      lastHand: null
+    };
+    let b = g.boss();
+    s.round.hands = b?.id === "suddenDeath" ? 1 : CONFIG.hands + g.passive("hands"), s.round.discards = b?.id === "dryTank" ? 0 : CONFIG.discards + g.passive("discards"), s.round.draw = shuffle(s.rng, "deck", Object.keys(s.cards).map(Number)), markDisabled(g), s.phase = "play", draw(g, handSize(g));
+  }
+  function checkSelection(s, ids) {
+    return !Array.isArray(ids) || ids.length < 1 || ids.length > CONFIG.maxSelect ? "Select 1 to 5 cards" : new Set(ids).size !== ids.length || !ids.every((id) => s.round.hand.includes(id)) ? "Those cards are not in your hand" : null;
+  }
+  var inHandOrder = (s, ids) => s.round.hand.filter((id) => ids.includes(id)).map((id) => s.cards[id]);
+  function preview(s, ids) {
+    if (s.phase !== "play" || !ids.length || ids.some((id) => s.round.faceDown.includes(id))) return null;
+    let g = makeGame(s);
+    markDisabled(g);
+    let hand = evaluate(inHandOrder(s, ids), g.rules()), level = g.boss()?.id === "downgrade" ? Math.max(1, s.levels[hand.type] - 1) : s.levels[hand.type];
+    return { type: hand.type, ...baseFor(g, hand.type, level), blocked: blockedReason(g, hand.type) };
+  }
+  function playHand(g, ids) {
+    let { s, events } = g, r = s.round, bad = checkSelection(s, ids);
+    if (bad) return bad;
+    if (g.boss()?.id === "fiveLanes" && ids.length < Math.min(5, r.hand.length)) return "Five Lanes: you must play 5 cards";
+    markDisabled(g);
+    let played = inHandOrder(s, ids);
+    r.hand = r.hand.filter((id) => !ids.includes(id)), r.faceDown = r.faceDown.filter((id) => !ids.includes(id)), g.boss()?.id === "coinEater" && (s.tokens = Math.max(0, s.tokens - played.length)), r.hands -= 1;
+    let firstHand = r.handsPlayed === 0, held = r.hand.map((id) => s.cards[id]), type = evaluate(played, g.rules()).type;
+    s.streak = { type, count: s.streak.type === type ? s.streak.count + 1 : 1 }, events.push({ t: "played", cards: played.map((c) => ({ ...c })) });
+    let result = scoreHand(g, played, held);
+    if (r.score += result.score, events.push({ t: "score", score: result.score, points: result.points, mult: result.mult, total: r.score }), afterHand(g, result, firstHand), r.played.push(result.hand.type), r.lastHand = result.hand.type, r.handsPlayed += 1, s.handsPlayed[result.hand.type] = (s.handsPlayed[result.hand.type] || 0) + 1, r.discardPile.push(...ids.filter((id) => s.cards[id])), r.score >= r.target) return winRound(g);
+    if (r.hands <= 0) return lose(g);
+    if (g.boss()?.id === "clawMachine")
+      for (let i = 0; i < 2 && r.hand.length; i++) {
+        let [id] = r.hand.splice(g.randomInt(r.hand.length, "boss"), 1);
+        r.faceDown = r.faceDown.filter((x) => x !== id), r.discardPile.push(id);
+      }
+    return draw(g, handSize(g)), r.hand.length ? null : lose(g);
+  }
+  function lose(g) {
+    return g.s.phase = "lost", g.events.push({ t: "lost" }), null;
+  }
+  function winRound(g) {
+    let { s, events } = g, r = s.round, lines = [{ label: "Round reward", tokens: rewardFor(s) }];
+    r.hands && lines.push({ label: `Unused hands (${r.hands})`, tokens: r.hands });
+    let interest = Math.min(CONFIG.interestMax, Math.max(0, Math.floor(s.tokens / CONFIG.interestPer)));
+    interest && lines.push({ label: "Interest", tokens: interest });
+    for (let id of r.hand) {
+      let c = s.cards[id];
+      if (!c || c.disabled) continue;
+      let times = c.sticker === "star" ? 2 : 1;
+      for (let k = 0; k < times; k++)
+        c.enh === "gold" && lines.push({ label: "Gold card", tokens: 3 }), c.sticker === "manual" && g.addConsumable({ kind: "manual", id: r.lastHand });
+    }
+    g.each("roundEnd", (e) => {
+      let tokens = e.def.roundEnd(g.ctx(e));
+      tokens && lines.push({ label: e.def.name, tokens });
+    });
+    for (let i of g.links()) {
+      let fam = g.family(s.jokers[i]);
+      fam.linkRoundEnd && lines.push({ label: `${fam.name} Link`, tokens: fam.linkRoundEnd() });
+    }
+    return s.cashout = { lines, total: lines.reduce((t, l) => t + l.tokens, 0) }, s.phase = "won", events.push({ t: "won" }), null;
+  }
+  function discard(g, ids) {
+    let { s, events } = g, r = s.round, bad = checkSelection(s, ids);
+    if (bad) return bad;
+    if (r.discards <= 0) return "No discards left";
+    let cards = inHandOrder(s, ids), firstDiscard = r.discardsUsed === 0;
+    r.discards -= 1, r.discardsUsed += 1, r.hand = r.hand.filter((id) => !ids.includes(id)), r.faceDown = r.faceDown.filter((id) => !ids.includes(id)), r.discardPile.push(...ids), events.push({ t: "discard", cards: ids });
+    for (let c of cards)
+      c.sticker === "code" && !c.disabled && g.createRandom("cheat", 1);
+    return g.each("discard", (e) => e.def.discard(g.ctx(e, { cards: cards.filter((c) => s.cards[c.id]), firstDiscard }))), draw(g, handSize(g)), r.hand.length ? null : lose(g);
+  }
+  function leaveRound(s) {
+    for (let c of Object.values(s.cards)) c.disabled = !1;
+    s.round = null;
+  }
+  function nextRound(g) {
+    let { s } = g;
+    s.shop = null, s.roundIndex === 2 ? (s.stage += 1, s.roundIndex = 0, chooseBoss(g)) : s.roundIndex += 1, s.phase = "select";
+  }
+  function targetsFor(g, item, ids = []) {
+    let { s } = g, def = consumableDef(item), cards = [];
+    if (def.pick) {
+      let hand = s.phase === "pack" ? s.pack.hand : s.phase === "play" ? s.round.hand : null;
+      if (!hand) return "Use this while you hold a hand";
+      let [min, max] = def.pick;
+      if (cards = hand.filter((id) => ids.includes(id)).map((id) => s.cards[id]), cards.length < min || cards.length > max || cards.length !== ids.length)
+        return min === max ? `Select exactly ${min} cards` : `Select ${min} to ${max} cards`;
+    }
+    return cards;
+  }
+  function applyConsumable(g, item, cards) {
+    let { s } = g;
+    consumableDef(item).use(g, cards), item.kind === "cheat" && item.id === "replay" || (s.lastUsed = { kind: item.kind, id: item.id }), s.round && (markDisabled(g), sortHand(s)), g.events.push({ t: "used", kind: item.kind, id: item.id });
+  }
+  function canUse(s, item, ids = []) {
+    let g = makeGame(s), cards = targetsFor(g, item, ids);
+    if (typeof cards == "string") return cards;
+    let def = consumableDef(item), i = s.consumables.findIndex((c) => c.uid === item.uid), [taken] = i >= 0 ? s.consumables.splice(i, 1) : [null], ok = !def.can || def.can(g);
+    return taken && s.consumables.splice(i, 0, taken), ok ? null : "It would do nothing right now";
+  }
+  function useConsumable(g, uid, ids) {
+    let { s } = g;
+    if (!["play", "shop", "select"].includes(s.phase)) return "You cannot use that now";
+    let i = s.consumables.findIndex((c) => c.uid === uid);
+    if (i < 0) return "No such consumable";
+    let item = s.consumables[i], reason = canUse(s, item, ids);
+    if (reason) return reason;
+    let cards = targetsFor(g, item, ids);
+    return s.consumables.splice(i, 1), applyConsumable(g, item, cards), null;
+  }
+  function buy(g, index) {
+    let { s } = g, offer = s.shop.cards[index];
+    if (!offer) return "Already sold";
+    if (offer.price > s.tokens) return "Not enough Tokens";
+    if (offer.kind === "joker") {
+      if (offer.edition !== "phantom" && g.freeJokerSlots() <= 0) return "No joker slot free";
+      g.addJoker(offer.id, offer.edition);
+    } else if (!g.addConsumable(offer)) return "No consumable slot free";
+    return s.tokens -= offer.price, s.shop.cards[index] = null, g.events.push({ t: "coin" }), null;
+  }
+  function buyPack(g, index) {
+    let { s } = g, pack = s.shop.packs[index];
+    if (!pack) return "Already sold";
+    if (pack.price > s.tokens) return "Not enough Tokens";
+    s.tokens -= pack.price, s.shop.packs[index] = null;
+    let hand = [];
+    if (pack.type === "code") {
+      let size = Math.max(1, CONFIG.handSize + g.passive("handSize"));
+      hand = shuffle(s.rng, "shop", Object.keys(s.cards).map(Number)).slice(0, size);
+    }
+    return s.pack = { type: pack.type, size: pack.size, options: packOptions(g, pack), picks: pack.size === "mega" ? 2 : 1, hand }, s.phase = "pack", g.events.push({ t: "coin" }), null;
+  }
+  function closePack(s) {
+    s.pack = null, s.phase = "shop";
+  }
+  function pickFromPack(g, index, ids) {
+    let { s } = g, option = s.pack.options[index];
+    if (!option) return "Already taken";
+    if (option.kind === "card") g.addCard(option.card);
+    else if (option.kind === "joker") {
+      if (option.edition !== "phantom" && g.freeJokerSlots() <= 0) return "No joker slot free";
+      g.addJoker(option.id, option.edition);
+    } else {
+      let def = consumableDef(option), cards = targetsFor(g, option, ids);
+      if (typeof cards == "string") return cards;
+      if (def.can && !def.can(g)) return "It would do nothing right now";
+      applyConsumable(g, option, cards), s.pack.hand = s.pack.hand.filter((id) => s.cards[id]);
+    }
+    return s.pack.options[index] = null, s.pack.picks -= 1, (s.pack.picks <= 0 || s.pack.options.every((o) => !o)) && closePack(s), null;
+  }
+  var moveTo = (list, from, to) => from < 0 || from >= list.length || to < 0 || to >= list.length ? "Cannot move there" : (list.splice(to, 0, ...list.splice(from, 1)), null), ACTIONS = {
+    startRound: { phase: ["select"], run: (g) => startRound(g) },
+    play: { phase: ["play"], run: (g, a) => playHand(g, a.cards) },
+    discard: { phase: ["play"], run: (g, a) => discard(g, a.cards) },
+    cashout: { phase: ["won"], run: (g) => {
+      let { s } = g;
+      s.tokens += s.cashout.total, s.cashout = null;
+      let bossBeaten = s.roundIndex === 2;
+      bossBeaten && g.eachOwn("bossBeaten"), leaveRound(s), bossBeaten && s.stage === 8 ? s.phase = "victory" : (openShop(g), s.phase = "shop"), g.events.push({ t: "coin" });
+    } },
+    buy: { phase: ["shop"], run: (g, a) => buy(g, a.index) },
+    buyPack: { phase: ["shop"], run: (g, a) => buyPack(g, a.index) },
+    reroll: { phase: ["shop"], run: (g) => {
+      let { s } = g;
+      if (!s.shop.freeRerollUsed && s.jokers.some((j) => JOKER[j.id].freeReroll)) s.shop.freeRerollUsed = !0;
+      else {
+        if (s.shop.rerollCost > s.tokens) return "Not enough Tokens";
+        s.tokens -= s.shop.rerollCost, s.shop.rerollCost += CONFIG.shop.rerollStep;
+      }
+      return fillCards(g), null;
+    } },
+    pickPack: { phase: ["pack"], run: (g, a) => pickFromPack(g, a.index, a.cards) },
+    skipPack: { phase: ["pack"], run: (g) => closePack(g.s) },
+    nextRound: { phase: ["shop"], run: (g) => nextRound(g) },
+    use: { run: (g, a) => useConsumable(g, a.uid, a.cards) },
+    sellJoker: { run: (g, a) => {
+      let inst = g.s.jokers.find((j) => j.uid === a.uid);
+      return inst ? (g.addTokens(g.sellValue(inst)), g.removeJoker(inst), g.s.round && markDisabled(g), g.events.push({ t: "coin" }), null) : "No such joker";
+    } },
+    sellConsumable: { run: (g, a) => {
+      let i = g.s.consumables.findIndex((c) => c.uid === a.uid);
+      return i < 0 ? "No such consumable" : (g.s.consumables.splice(i, 1), g.addTokens(CONFIG.shop.consumableSell), g.events.push({ t: "coin" }), null);
+    } },
+    moveJoker: { run: (g, a) => {
+      let error = moveTo(g.s.jokers, a.from, a.to);
+      return !error && g.s.round && markDisabled(g), error;
+    } },
+    moveCard: { phase: ["play"], run: (g, a) => {
+      let error = moveTo(g.s.round.hand, a.from, a.to);
+      return error || (g.s.sort = "manual"), error;
+    } },
+    sort: { phase: ["play"], run: (g, a) => {
+      g.s.sort = a.by === "suit" ? "suit" : "rank", sortHand(g.s);
+    } }
+  };
+  function act(s, action) {
+    let spec = ACTIONS[action.type];
+    if (!spec) return { ok: !1, error: `Unknown action ${action.type}`, events: [] };
+    if (spec.phase && !spec.phase.includes(s.phase)) return { ok: !1, error: "You cannot do that now", events: [] };
+    if (s.phase === "lost" || s.phase === "victory") return { ok: !1, error: "The run is over", events: [] };
+    let events = [], error = spec.run(makeGame(s, events), action) || null;
+    return { ok: !error, error, events };
+  }
+
+  // src/engine/save.js
+  var SAVE_VERSION = 1, serialize = (s) => JSON.stringify({ game: "last-credit", version: SAVE_VERSION, state: s });
+  function deserialize(text) {
+    try {
+      let data = JSON.parse(text);
+      if (data?.game !== "last-credit" || data.version !== SAVE_VERSION) return null;
+      let s = data.state;
+      return s && typeof s.seed == "string" && s.cards && s.rng && s.levels && Array.isArray(s.jokers) && Array.isArray(s.consumables) && s.jokers.every((j) => JOKER[j.id]) ? s : null;
+    } catch {
+      return null;
+    }
+  }
+
+  // src/ui/main.js
+  var SAVE_KEY = "last-credit-save", SETTINGS_KEY = "last-credit-settings", WIDTH = 1366, HEIGHT = 768, stored = (key) => {
+    try {
+      return localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  }, store = (key, value) => {
+    try {
+      return localStorage.setItem(key, value), !0;
+    } catch {
+      return !1;
+    }
+  }, settings = { sfx: 0.6, music: 0.35, speed: 1, crt: !0, reducedMotion: !1, fourColour: !0 };
+  try {
+    Object.assign(settings, JSON.parse(stored(SETTINGS_KEY) || "{}"));
+  } catch {
+  }
+  var state = null, selected = [], menu = null, focus = null, busy = !1, scale = 1, saveFailed = !1, stage2 = h("div", { id: "stage" }), screen = h("div", { id: "screen" }), toastBox = h("div", { id: "toast", role: "status" });
+  function save() {
+    state && (saveFailed = !store(SAVE_KEY, serialize(state)));
+  }
+  function saveSettings() {
+    store(SETTINGS_KEY, JSON.stringify(settings)), setVolume("sfx", settings.sfx), setVolume("music", settings.music), document.body.classList.toggle("crt", settings.crt), document.body.classList.toggle("calm", settings.reducedMotion), document.body.classList.toggle("four-colour", settings.fourColour);
+  }
+  var toastTimer = null;
+  function toast(text) {
+    toastBox.textContent = text, toastBox.classList.add("show"), clearTimeout(toastTimer), toastTimer = setTimeout(() => toastBox.classList.remove("show"), 2200);
+  }
+  function send(action) {
+    let result = act(state, action);
+    return result.ok ? (save(), result) : (sfx("deny"), toast(result.error), null);
+  }
+  function doAction(action, sound) {
+    if (busy) return;
+    let result = send(action);
+    result && (result.events.some((e) => e.t === "coin") ? sfx("coin") : sound && sfx(sound), render());
+  }
+  function newRun(seed) {
+    state = createRun(seed || Math.random().toString(36).slice(2, 10).toUpperCase()), selected = [], menu = null, focus = null, save(), render();
+  }
+  var wait = (ms) => new Promise((done) => setTimeout(done, ms / settings.speed));
+  function pop(el, text, kind) {
+    if (!el || (el.classList.remove("pop"), el.offsetWidth, el.classList.add("pop"), !text)) return;
+    let root = stage2.getBoundingClientRect(), r = el.getBoundingClientRect(), label = h("div", { class: `float ${kind}`, style: `left:${(r.left - root.left + r.width / 2) / scale}px;top:${(r.top - root.top) / scale}px` }, text);
+    stage2.append(label), setTimeout(() => label.remove(), 900 / settings.speed);
+  }
+  function describe(e) {
+    let parts = [];
+    return e.points && parts.push([`+${format(e.points)}`, "points"]), e.mult && parts.push([`+${format(e.mult)} Mult`, "mult"]), e.xmult && parts.push([`x${format(e.xmult)} Mult`, "xmult"]), e.tokens && parts.push([`+${e.tokens} T`, "gold"]), parts;
+  }
+  async function animate(events) {
+    let $ = (sel) => screen.querySelector(sel), points = $("#points"), mult = $("#mult"), played = $("#played"), show = (p, m) => {
+      points.textContent = format(p), mult.textContent = format(m);
+    }, pitch = 0;
+    for (let e of events)
+      if (e.t === "played") {
+        played.replaceChildren(...e.cards.map((c) => cardEl(c)));
+        for (let c of e.cards) screen.querySelector(`#hand [data-card="${c.id}"]`)?.remove();
+        sfx("card"), await wait(260);
+      } else if (e.t === "hand") {
+        $("#hand-name").textContent = `${HANDS[e.type].name}  Lv ${e.level}`, show(e.points, e.mult);
+        for (let card of played.children) card.classList.toggle("scoring", e.scoring.includes(Number(card.dataset.card)));
+        e.blocked && toast(`No score: ${e.blocked}`), await wait(380);
+      } else if (["card", "held", "joker", "link", "chain"].includes(e.t)) {
+        let el = e.t === "joker" || e.t === "link" ? $(`#jokers [data-uid="${e.uid}"]`) : e.t === "chain" ? $("#jokers") : $(`[data-card="${e.card}"]`);
+        e.t === "link" && ($(`.cable[data-right="${e.uid}"]`)?.classList.add("pulse"), pop($(`#jokers [data-uid="${e.left}"]`), null), sfx("cable")), (e.t === "card" || e.t === "held") && e.uid && pop($(`#jokers [data-uid="${e.uid}"]`), null);
+        let parts = describe(e);
+        e.disabled ? pop(el, "Disabled", "bad") : parts.forEach(([text, kind]) => pop(el, e.t === "chain" ? `Chain ${text}` : text, kind)), parts.length && sfx("tick", pitch++), e.total && show(...e.total), await wait(e.again ? 260 : 320);
+      } else if (e.t === "score") {
+        let box2 = $("#score");
+        box2.textContent = format(e.total), $("#last-score").textContent = `+${format(e.score)}`, e.score >= state.round?.target && (box2.closest(".scorebox").classList.add("onfire"), sfx("win")), pop(box2, null), await wait(650);
+      } else e.t === "destroy" ? ($(`[data-card="${e.card}"]`)?.classList.add("destroyed"), await wait(250)) : e.t === "levelUp" ? (pop($(`#jokers [data-uid="${e.uid}"]`), `${HANDS[e.type].name} level up`, "gold"), await wait(350)) : e.t === "note" ? (pop($(`[data-card="${e.card}"]`), e.text, "gold"), await wait(300)) : e.t === "jokerGone" && ($(`#jokers [data-uid="${e.uid}"]`)?.classList.add("destroyed"), await wait(400));
+    await wait(450);
+  }
+  async function playSelected() {
+    if (busy || state.phase !== "play") return;
+    let before = state.round, result = send({ type: "play", cards: selected });
+    if (result) {
+      selected = [], busy = !0, hideTip(), screen.querySelectorAll(".actions button").forEach((b) => {
+        b.disabled = !0;
+      }), screen.querySelector("#hands-left").textContent = before.hands;
+      try {
+        await animate(result.events);
+      } finally {
+        busy = !1, state.phase === "lost" && sfx("lose"), render();
+      }
+    }
+  }
+  function discardSelected() {
+    busy || state.phase !== "play" || !send({ type: "discard", cards: selected }) || (selected = [], sfx("card"), render());
+  }
+  function toggle(id) {
+    if (!busy) {
+      if (selected.includes(id)) selected = selected.filter((x) => x !== id);
+      else if (selected.length < 5) selected = [...selected, id];
+      else return;
+      sfx("card"), render();
+    }
+  }
+  function draggable(el, index, container, onMove, onClick) {
+    el.addEventListener("pointerdown", (start2) => {
+      if (start2.button !== 0 || busy) return;
+      start2.preventDefault();
+      let centres = [...container.children].filter((c) => c.matches(".card, .joker")).map((c) => {
+        let r = c.getBoundingClientRect();
+        return r.left + r.width / 2;
+      }), base = el.style.transform, moved = !1, move = (e) => {
+        let dx = e.clientX - start2.clientX;
+        !moved && Math.hypot(dx, e.clientY - start2.clientY) < 8 || (moved = !0, el.classList.add("dragging"), el.style.transform = `translate(${dx / scale}px, ${(e.clientY - start2.clientY) / scale}px)`);
+      }, up = (e) => {
+        if (window.removeEventListener("pointermove", move), window.removeEventListener("pointerup", up), el.classList.remove("dragging"), el.style.transform = base, !moved) {
+          onClick();
+          return;
+        }
+        let x = centres[index] + e.clientX - start2.clientX, to = centres.filter((c, i) => i !== index && c < x).length;
+        to !== index && onMove(index, to);
+      };
+      window.addEventListener("pointermove", move), window.addEventListener("pointerup", up);
+    });
+  }
+  function spread(count, width, item, gap) {
+    let step2 = count > 1 ? Math.min(item + gap, (width - item) / (count - 1)) : 0, start2 = (width - (step2 * (count - 1) + item)) / 2;
+    return Array.from({ length: count }, (_, i) => start2 + step2 * i);
+  }
+  function jokerRow() {
+    let g = makeGame(state), links = g.links(), row = h("div", { id: "jokers" }), xs = spread(state.jokers.length, 860, 108, 26);
+    state.jokers.forEach((joker, i) => {
+      let el = jokerEl(state, joker);
+      if (el.style.left = `${xs[i]}px`, draggable(
+        el,
+        i,
+        row,
+        (from, to) => doAction({ type: "moveJoker", from, to }, "card"),
+        () => {
+          focus = focus?.uid === joker.uid ? null : { kind: "joker", uid: joker.uid }, render();
+        }
+      ), row.append(el), links.includes(i)) {
+        let fam = g.family(joker);
+        row.append(h("div", {
+          class: `cable${g.hasChain() ? " chain" : ""}`,
+          "data-right": joker.uid,
+          style: `--fam:${fam.color};left:${xs[i - 1] + 96}px;width:${Math.max(24, xs[i] - xs[i - 1] - 84)}px`
+        }));
+      }
+      focus?.uid === joker.uid && row.append(button(
+        `Sell ${g.sellValue(joker)} T`,
+        () => {
+          focus = null, doAction({ type: "sellJoker", uid: joker.uid });
+        },
+        { class: "sell", style: `left:${xs[i] + 4}px` }
+      ));
+    }), state.jokers.length || row.append(h("div", { class: "empty" }, "No jokers yet"));
+    let used = state.jokers.filter((j) => j.edition !== "phantom").length;
+    return row.append(h("div", { class: "slots" }, `Jokers ${used}/5`)), row;
+  }
+  function consumableRow() {
+    let row = h("div", { id: "consumables" });
+    for (let item of state.consumables) {
+      let wrap = h("div", { class: "item-wrap" }), el = itemEl(item);
+      if (el.addEventListener("click", () => {
+        busy || (focus = focus?.uid === item.uid ? null : { kind: "item", uid: item.uid }, render());
+      }), wrap.append(el), focus?.uid === item.uid) {
+        let reason = canUse(state, item, selected);
+        wrap.append(h(
+          "div",
+          { class: "item-buttons" },
+          button("Use", () => {
+            doUse(item) && (focus = null, selected = [], render());
+          }, { class: "primary", title: reason || null }),
+          button("Sell 1 T", () => {
+            focus = null, doAction({ type: "sellConsumable", uid: item.uid });
+          })
+        ));
+      }
+      row.append(wrap);
+    }
+    let used = state.consumables.filter((c) => c.edition !== "phantom").length;
+    return row.append(h("div", { class: "slots" }, `Items ${used}/2`)), row;
+  }
+  function doUse(item) {
+    let result = send({ type: "use", uid: item.uid, cards: selected });
+    return result && sfx("cable"), !!result;
+  }
+  function sidebar() {
+    let r = state.round, boss = state.phase === "play" && r.boss ? BOSS[r.boss] : null, names = ["Warm-up", "Main", "Boss Cabinet"], p = r && state.phase === "play" ? preview(state, selected) : null, hidden = selected.length && r && state.phase === "play" && !p, nextBoss = BOSS[state.boss];
+    return h(
+      "aside",
+      { id: "side" },
+      h(
+        "div",
+        { class: `panel round${boss ? " boss" : ""}` },
+        h("div", { class: "round-name" }, boss ? boss.name : state.phase === "shop" || state.phase === "pack" ? "Shop" : names[state.roundIndex]),
+        h("div", { class: "small" }, boss ? boss.text : `Boss: ${nextBoss.name}. ${nextBoss.text}`),
+        r && state.phase === "play" ? h("div", { class: "target" }, "Target ", h("b", {}, format(r.target))) : null
+      ),
+      h(
+        "div",
+        { class: "panel scorebox" },
+        h("div", { class: "small" }, "Round score"),
+        h("div", { id: "score" }, format(r ? r.score : 0)),
+        h("div", { id: "last-score", class: "small" }, "")
+      ),
+      h(
+        "div",
+        { class: "panel" },
+        h("div", { id: "hand-name" }, p ? `${HANDS[p.type].name}  Lv ${p.level}` : hidden ? "???" : " "),
+        h(
+          "div",
+          { class: "formula" },
+          h("span", { id: "points" }, p ? format(p.points) : "0"),
+          h("span", {}, "×"),
+          h("span", { id: "mult" }, p ? format(p.mult) : "0")
+        ),
+        p?.blocked ? h("div", { class: "warn" }, `Will not score: ${p.blocked}`) : null
+      ),
+      h(
+        "div",
+        { class: "stats" },
+        h("div", {}, "Hands", h("b", { id: "hands-left" }, r && state.phase === "play" ? r.hands : "-")),
+        h("div", {}, "Discards", h("b", {}, r && state.phase === "play" ? r.discards : "-")),
+        h("div", {}, "Tokens", h("b", { class: "tokens" }, state.tokens)),
+        h("div", {}, "Stage", h("b", {}, `${state.stage}/8`))
+      ),
+      h(
+        "div",
+        { class: "side-buttons" },
+        button("Run info", () => {
+          busy || (menu = "info", render());
+        }),
+        button("Menu", () => {
+          busy || (menu = "menu", render());
+        })
+      ),
+      saveFailed ? h("div", { class: "warn" }, "Saving is blocked in this browser. Use Export.") : null
+    );
+  }
+  function playArea() {
+    let r = state.round, hand = h("div", { id: "hand" }), xs = spread(r.hand.length, 940, 116, 10);
+    r.hand.forEach((id, i) => {
+      let el = cardEl(state.cards[id], { faceDown: r.faceDown.includes(id), selected: selected.includes(id) });
+      el.style.left = `${xs[i]}px`, draggable(el, i, hand, (from, to) => doAction({ type: "moveCard", from, to }, "card"), () => toggle(id)), hand.append(el);
+    });
+    let fiveLanes = r.boss === "fiveLanes" && selected.length < Math.min(5, r.hand.length);
+    return [
+      h("div", { id: "played" }),
+      hand,
+      h(
+        "div",
+        { class: "actions" },
+        button("Play (Enter)", playSelected, { class: "primary", disabled: !selected.length || fiveLanes }),
+        h(
+          "div",
+          { class: "sorts" },
+          h("span", {}, "Sort (S)"),
+          button("Rank", () => doAction({ type: "sort", by: "rank" }, "card"), { class: state.sort === "rank" ? "on" : "" }),
+          button("Suit", () => doAction({ type: "sort", by: "suit" }, "card"), { class: state.sort === "suit" ? "on" : "" })
+        ),
+        button("Discard (D)", discardSelected, { class: "danger", disabled: !selected.length || r.discards <= 0 })
+      ),
+      h("div", { class: "pile" }, h("div", { class: "card back" }), h("div", {}, `${r.draw.length}/${Object.keys(state.cards).length}`))
+    ];
+  }
+  function selectScreen() {
+    let names = ["Warm-up", "Main", "Boss Cabinet"];
+    return h(
+      "div",
+      { class: "center" },
+      h("h2", {}, `Stage ${state.stage}`),
+      h("div", { class: "rounds" }, names.map((name, i) => {
+        let boss = i === 2 ? BOSS[state.boss] : null, current = i === state.roundIndex, reward = rewardFor({ ...state, roundIndex: i });
+        return h(
+          "div",
+          { class: `round-card${current ? " current" : ""}${boss ? " boss" : ""}` },
+          h("h3", {}, boss ? boss.name : name),
+          h("div", { class: "small" }, boss ? boss.text : "No special rule"),
+          h("div", { class: "target" }, "Target ", h("b", {}, format(targetFor(state, i)))),
+          h("div", { class: "small" }, `Reward ${reward} T`),
+          current ? button("Play (Enter)", startRound2, { class: "primary" }) : h("div", { class: "small" }, i < state.roundIndex ? "Cleared" : "Coming up")
+        );
+      }))
+    );
+  }
+  var startRound2 = () => {
+    selected = [], focus = null, doAction({ type: "startRound" }, "card");
+  };
+  function cashoutScreen() {
+    return h(
+      "div",
+      { class: "center" },
+      h(
+        "div",
+        { class: "panel cashout" },
+        h("h2", {}, "Round cleared"),
+        h("div", { class: "small" }, `${format(state.round.score)} of ${format(state.round.target)}`),
+        state.cashout.lines.map((l) => h("div", { class: "line" }, h("span", {}, l.label), money(l.tokens))),
+        h("div", { class: "line total" }, h("span", {}, "Total"), money(state.cashout.total)),
+        button("Collect (Enter)", collect, { class: "primary" })
+      )
+    );
+  }
+  var collect = () => {
+    selected = [], doAction({ type: "cashout" });
+  };
+  function shopScreen() {
+    let s = state.shop, freeReroll = !s.freeRerollUsed && state.jokers.some((j) => j.id === "DUN-03"), offer = (o, i) => {
+      if (!o) return h("div", { class: "offer sold" }, "Sold");
+      let el = o.kind === "joker" ? jokerEl(state, { id: o.id, edition: o.edition }, { price: o.price }) : itemEl(o);
+      return h("div", { class: "offer" }, el, button(`Buy ${o.price} T`, () => doAction({ type: "buy", index: i }), { class: "primary", disabled: state.tokens < o.price }));
+    };
+    return h(
+      "div",
+      { class: "shop" },
+      h("div", { class: "shop-row" }, h("h3", {}, "For sale"), h("div", { class: "offers" }, s.cards.map(offer))),
+      h("div", { class: "shop-row" }, h("h3", {}, "Packs"), h("div", { class: "offers" }, s.packs.map((p, i) => p ? h("div", { class: "offer" }, packEl(p), button(`Open ${p.price} T`, () => doAction({ type: "buyPack", index: i }), { class: "primary", disabled: state.tokens < p.price })) : h("div", { class: "offer sold" }, "Sold")))),
+      h(
+        "div",
+        { class: "shop-buttons" },
+        button(freeReroll ? "Reroll free" : `Reroll ${s.rerollCost} T`, () => doAction({ type: "reroll" }, "card"), { disabled: !freeReroll && state.tokens < s.rerollCost }),
+        button("Next round (Enter)", nextRound2, { class: "primary" })
+      )
+    );
+  }
+  var nextRound2 = () => {
+    focus = null, doAction({ type: "nextRound" }, "card");
+  };
+  function packScreen() {
+    let pack = state.pack, names = { card: "Card", code: "Code", manual: "Manual", joker: "Joker" }, option = (o, i) => {
+      if (!o) return h("div", { class: "offer sold" }, "Taken");
+      let el;
+      return o.kind === "card" ? el = cardEl({ id: `opt${i}`, ...o.card }) : o.kind === "joker" ? el = jokerEl(state, { id: o.id, edition: o.edition }) : el = itemEl(o), h(
+        "div",
+        { class: "offer" },
+        el,
+        o.kind === "cheat" ? h("div", { class: "option-text" }, consumableDef(o).text) : null,
+        button(o.kind === "card" ? "Add to deck" : o.kind === "joker" ? "Take" : "Use", () => {
+          busy || send({ type: "pickPack", index: i, cards: selected }) && (selected = [], sfx("cable"), render());
+        }, { class: "primary" })
+      );
+    };
+    return h(
+      "div",
+      { class: "center" },
+      h("h2", {}, `${names[pack.type]} pack: choose ${pack.picks}`),
+      h("div", { class: "offers" }, pack.options.map(option)),
+      pack.hand.length ? h(
+        "div",
+        { class: "pack-hand" },
+        h("div", { class: "small" }, "Select target cards from this hand, then press Use"),
+        h("div", { class: "row" }, pack.hand.map((id) => {
+          let el = cardEl(state.cards[id], { selected: selected.includes(id) });
+          return el.addEventListener("click", () => toggle(id)), el;
+        }))
+      ) : null,
+      button("Skip", () => {
+        selected = [], doAction({ type: "skipPack" }, "card");
+      })
+    );
+  }
+  function endScreen(won) {
+    return h(
+      "div",
+      { class: "center" },
+      h(
+        "div",
+        { class: "panel cashout" },
+        h("h2", {}, won ? "You beat The Landlord" : "Game over"),
+        h("div", {}, won ? "The arcade is yours until morning." : `Stage ${state.stage}: ${format(state.round.score)} of ${format(state.round.target)}`),
+        h("div", { class: "small" }, `Seed ${state.seed}`),
+        button("New run", () => newRun(), { class: "primary" }),
+        button("Title screen", () => {
+          state = null, render();
+        })
+      )
+    );
+  }
+  function titleScreen() {
+    let saved = deserialize(stored(SAVE_KEY) || ""), resumable = saved && !["lost", "victory"].includes(saved.phase), seed = h("input", { id: "seed", placeholder: "Seed (optional)", maxlength: 24, "aria-label": "Seed" });
+    return h(
+      "div",
+      { class: "title" },
+      h("h1", {}, "LAST CREDIT"),
+      h("p", {}, "The arcade closed hours ago. The cabinets did not."),
+      resumable ? button("Continue", () => {
+        state = saved, selected = [], render();
+      }, { class: "primary" }) : null,
+      h("div", { class: "seed-row" }, seed, button("New run", () => newRun(seed.value.trim()), { class: resumable ? "" : "primary" })),
+      h(
+        "div",
+        { class: "seed-row" },
+        button("Import save", () => {
+          menu = "import", render();
+        }),
+        button("Settings", () => {
+          menu = "menu", render();
+        })
+      )
+    );
+  }
+  function slider(label, key) {
+    return h("label", { class: "line" }, h("span", {}, label), h("input", {
+      type: "range",
+      min: 0,
+      max: 1,
+      step: 0.05,
+      value: settings[key],
+      oninput: (e) => {
+        settings[key] = Number(e.target.value), saveSettings();
+      }
+    }));
+  }
+  function check(label, key) {
+    let box2 = h("input", { type: "checkbox", onchange: (e) => {
+      settings[key] = e.target.checked, saveSettings();
+    } });
+    return box2.checked = settings[key], h("label", { class: "line" }, h("span", {}, label), box2);
+  }
+  function fullscreen() {
+    document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => toast("Fullscreen is blocked"));
+  }
+  function overlay() {
+    let close = () => {
+      menu = null, render();
+    }, body;
+    if (menu === "info") {
+      let counts = {};
+      for (let c of Object.values(state.cards)) counts[c.suit] = (counts[c.suit] || 0) + 1;
+      body = [
+        h("h2", {}, "Run info"),
+        h(
+          "table",
+          {},
+          h("tr", {}, ["Hand", "Level", "Points", "Mult", "Played"].map((t) => h("th", {}, t))),
+          HAND_KEYS.filter((k) => !HANDS[k].hidden || state.handsPlayed[k]).map((k) => {
+            let lv = state.levels[k];
+            return h("tr", {}, [HANDS[k].name, lv, HANDS[k].points + HANDS[k].up[0] * (lv - 1), HANDS[k].mult + HANDS[k].up[1] * (lv - 1), state.handsPlayed[k] || 0].map((t) => h("td", {}, t)));
+          })
+        ),
+        h("div", {}, `Deck: ${Object.keys(state.cards).length} cards · Spades ${counts.S || 0} · Hearts ${counts.H || 0} · Clubs ${counts.C || 0} · Diamonds ${counts.D || 0}`),
+        h("div", { class: "small" }, `Seed ${state.seed}`)
+      ];
+    } else if (menu === "export" || menu === "import") {
+      let text = h("textarea", { rows: 8, "aria-label": "Save text" });
+      menu === "export" && (text.value = serialize(state)), body = [
+        h("h2", {}, menu === "export" ? "Export save" : "Import save"),
+        h("div", { class: "small" }, menu === "export" ? "Copy this text and keep it somewhere safe." : "Paste a save here."),
+        text,
+        menu === "export" ? button("Copy", () => {
+          text.select(), navigator.clipboard?.writeText(text.value).then(() => toast("Copied"), () => toast("Press Ctrl+C"));
+        }) : button("Load", () => {
+          let loaded = deserialize(text.value.trim());
+          if (!loaded) {
+            toast("That is not a Last Credit save");
+            return;
+          }
+          state = loaded, selected = [], menu = null, save(), render();
+        }, { class: "primary" })
+      ];
+    } else
+      body = [
+        h("h2", {}, "Menu"),
+        slider("Sound effects", "sfx"),
+        slider("Music", "music"),
+        h("div", { class: "line" }, h("span", {}, "Scoring speed"), h("span", {}, [1, 2, 4].map((v) => button(`x${v}`, () => {
+          settings.speed = v, saveSettings(), render();
+        }, { class: settings.speed === v ? "on" : "" })))),
+        check("CRT scanlines and curve", "crt"),
+        check("Reduced motion", "reducedMotion"),
+        check("Four-colour suits", "fourColour"),
+        h(
+          "div",
+          { class: "seed-row" },
+          button("Fullscreen (F)", fullscreen),
+          state ? button("Export save", () => {
+            menu = "export", render();
+          }) : null,
+          button("Import save", () => {
+            menu = "import", render();
+          }),
+          state ? button("Title screen", () => {
+            state = null, menu = null, render();
+          }) : null
+        )
+      ];
+    return h(
+      "div",
+      { class: "overlay", onclick: (e) => {
+        e.target === e.currentTarget && close();
+      } },
+      h("div", { class: "panel dialog" }, body, button("Close (Esc)", close))
+    );
+  }
+  function render() {
+    hideTip(), focus && state && ![...state.jokers, ...state.consumables].some((x) => x.uid === focus.uid) && (focus = null);
+    let parts = [];
+    if (!state) parts.push(titleScreen());
+    else {
+      let phase = state.phase, main = h("main", {}, h("div", { class: "top" }, jokerRow(), consumableRow()));
+      phase === "play" ? main.append(...playArea()) : phase === "select" ? main.append(selectScreen()) : phase === "won" ? main.append(cashoutScreen()) : phase === "shop" ? main.append(shopScreen()) : phase === "pack" ? main.append(packScreen()) : main.append(endScreen(phase === "victory")), parts.push(sidebar(), main);
+    }
+    menu && parts.push(overlay()), screen.replaceChildren(...parts);
+    let boss = state?.phase === "play" && state.round.boss;
+    setMusic(boss ? "boss" : state && ["shop", "pack"].includes(state.phase) ? "shop" : "play");
+  }
+  function onKey(e) {
+    if (e.target.matches("input, textarea")) {
+      e.key === "Escape" && (menu = null, render());
+      return;
+    }
+    if (e.key === "f" || e.key === "F") {
+      fullscreen();
+      return;
+    }
+    if (!busy) {
+      if (e.key === "Escape") {
+        menu = menu ? null : "menu", focus = null, render();
+        return;
+      }
+      if (!(menu || !state || e.repeat)) {
+        if (e.key === "Enter") {
+          e.preventDefault(), state.phase === "play" && selected.length ? playSelected() : state.phase === "select" ? startRound2() : state.phase === "won" ? collect() : state.phase === "shop" && nextRound2();
+          return;
+        }
+        if (state.phase === "play")
+          if (/^[0-9]$/.test(e.key)) {
+            let id = state.round.hand[e.key === "0" ? 9 : Number(e.key) - 1];
+            id !== void 0 && toggle(id);
+          } else e.key === "d" || e.key === "D" ? discardSelected() : (e.key === "s" || e.key === "S") && doAction({ type: "sort", by: state.sort === "rank" ? "suit" : "rank" }, "card");
+      }
+    }
+  }
+  function fit() {
+    scale = Math.min(window.innerWidth / WIDTH, window.innerHeight / HEIGHT), stage2.style.transform = `translate(-50%, -50%) scale(${scale})`;
+  }
+  function start() {
+    stage2.append(screen, toastBox, h("div", { class: "crt-layer" })), document.body.append(stage2), initTooltip(stage2, () => scale), window.addEventListener("resize", fit), window.addEventListener("keydown", onKey), window.addEventListener("pointerdown", () => unlock()), window.addEventListener("keydown", () => unlock()), saveSettings(), fit(), render();
+  }
+  start();
+})();
+</script>
+</body>
+</html>
